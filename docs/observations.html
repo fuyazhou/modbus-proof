@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Compare parser output · Modbus Proof</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="observations.css">
+<script defer src="decimal.js"></script><script defer src="core.js"></script>
+<script defer src="observations.js"></script><script defer src="observation-demo.js"></script>
+<script defer src="observation-panel.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+<a class="brand" href="index.html"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#c0f697"/><path d="M4 17h6l3-8 5 15 3-9h7" stroke="#0b2132" stroke-width="2.5" stroke-linejoin="round"/></svg>Modbus Proof</a>
+<nav><a href="index.html">Replay frames</a><a href="#guide">File guide</a></nav>
+</div></header>
+<main class="wrap">
+<div class="hero">
+<h1>Compare parser output</h1>
+<p>Check your decoder’s readings against a fixed RTU or TCP suite. Files stay in this tab.</p>
+</div>
+<noscript>Enable JavaScript to compare files locally.</noscript>
+<div class="examples"><span>Telegraf 1.41.0 · Simulated meter</span><div class="row">
+<button id="loadRecorded">Recorded run</button><button id="loadExample">Inject a scale error</button><button id="clear" class="plain">Clear</button></div></div>
+<div class="inputs">
+<section>
+<h2><span>01</span> Baseline suite</h2>
+<label class="picker">Open suite JSON<input type="file" id="baselineFile" accept=".json,application/json"></label>
+<div class="file" id="baseLabel">Choose a passing Proof v1 suite.</div>
+<button class="plain" id="saveTemplate" disabled>Save blank template ↓</button>
+</section>
+<section>
+<h2><span>02</span> Parser output</h2>
+<label class="picker">Open readings JSON<input type="file" id="actualFile" accept=".json,application/json" disabled></label>
+<div class="file" id="runLabel">Supply one scaled value and unit per case.</div>
+<button class="plain" id="saveActual" disabled>Save example readings ↓</button>
+</section>
+</div>
+<div id="error" role="alert" hidden></div>
+<div class="bar score" aria-live="polite">
+<div><h2 id="status">Waiting for a suite</h2><p id="counts"></p></div>
+<button id="saveResults" disabled>Save report JSON ↓</button>
+</div>
+<section id="results" hidden>
+<div class="bar caption"><p id="summary"></p><label><input type="checkbox" id="issuesOnly"> Show issues only</label></div>
+<div class="scroll" tabindex="0" role="region" aria-label="Reading comparison">
+<table><thead><tr><th>Signal / ID</th><th>Expected</th><th>Reported</th><th>Absolute error</th><th>Verdict</th></tr></thead><tbody id="rows"></tbody></table>
+</div>
+<p id="empty" hidden>No failures, holds or warnings.</p>
+</section>
+<details id="fingerprint" hidden><summary>Baseline SHA-256</summary><code id="sha"></code><p>Changing even a space changes the fingerprint. A match identifies the file but cannot prove who ran the parser.</p></details>
+<p id="help">Need independent test cases? <a href="https://fuyazhou.github.io/engineering-desk/?plan=suite" rel="noreferrer noopener" target="_blank">Scope an RTU parser review ↗</a> or <a href="https://fuyazhou.github.io/engineering-desk/?plan=custom" rel="noreferrer noopener" target="_blank">discuss TCP or mixed cases ↗</a>. No files are transferred.</p>
+<details id="guide"><summary>File guide and acceptance rules</summary>
+<ol>
+<li>Use a trusted, passing Modbus Proof v1 suite up to 4 MiB. Try <a href="telegraf.json" download>the five-point example ↓</a>. Keep the original bytes unchanged. Test data came from a local software simulator. Unit labels came from its point map.</li>
+<li>Save the blank template. Run your decoder separately on the same frames. Give the run a name, match each case ID and supply the actual engineering unit and a JSON number after scaling. Verify the template units. A null value means missing. Keep the fingerprint. Never substitute expected values for measured output.</li>
+<li>Open the readings file to compare. Values must fall within the suite’s absolute tolerance, including the boundary. Units and IDs are case-sensitive. Duplicates are invalid. Missing or extra IDs put the run on hold. Long tolerances marked ≈ are shortened for display only. The report includes exact tolerances, identifiers and values. Keep it private.</li>
+</ol>
+<p>This checks supplied positive readings only. It cannot prove that the parser ran, that it rejects bad frames or that a device is compatible. Review any baseline warnings before relying on a match.</p>
+</details>
+</main>
+</body></html>

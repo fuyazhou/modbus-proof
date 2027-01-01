@@ -2,6 +2,12 @@
 
 Run regression checks on stored Modbus RTU and TCP reads in a browser or from a command line. Both entry points use [docs/core.js](docs/core.js). No dependencies are required at runtime. No serial ports, sockets, analytics or accounts are used. Use only synthetic or authorized, sanitized data. Treat downloaded suites and reports as sensitive if they contain real frames.
 
+## Test a separate parser
+
+[Compare recorded readings](https://fuyazhou.github.io/modbus-proof/observations.html) or open [the comparator offline](docs/observations.html). Load a trusted, passing suite and download a blank readings template. Execute your decoder separately, verify the units and populate the observations from its output. Use the [CLI and JUnit guide](OBSERVATIONS.md) for continuous integration. Results cover the supplied positive readings only.
+
+The example compares Telegraf 1.41.0 against five synthetic signals from a local Modbus TCP simulator. The input map supplied the engineering unit labels. The page starts with a deliberate tenfold error in the reported power. Select **Recorded run** to restore the five original loopback readings. No field device was involved.
+
 ## Workbench
 
 Open [docs/index.html](docs/index.html) locally in a modern browser, or serve the contents of `docs/` as a static site. No build is required. For GitHub Pages, use the main branch and /docs.
@@ -113,6 +119,7 @@ The generator constructs minimal synthetic reads using illustrative unit 1 (unit
 node --test tests/*.test.mjs
 # Optional browser checks with Playwright and Chromium installed
 node tests/browser.mjs
+node tests/observations-browser.mjs
 ```
 
 Set `NODE_PATH` to a shared node_modules directory and `CHROMIUM_PATH` to a Chromium executable if needed. Browser checks exercise local files, desktop and mobile layouts, edits, invalid imports, inert HTML labels, exports, printing and CLI parity. If present, `qa-local/examples.json` is also imported and checked. Screenshots and local test exports stay in ignored `qa-local/`. Keep private inputs outside the public site.

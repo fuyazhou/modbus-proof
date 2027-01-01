@@ -1,0 +1,79 @@
+:root{font:15px/1.5 system-ui,sans-serif;--ink:#0b2132;--dim:#47616e;--line:#d0dddf;--teal:#006859;--paper:#f5f8f7;color:var(--ink);background:var(--paper);font-variant-numeric:tabular-nums}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body,h1,h2,p{margin:0}
+a{color:var(--teal);text-underline-offset:4px}
+.wrap{width:min(1080px,92%);margin:auto}
+header,.score{background:var(--ink);color:white}
+.bar,.examples,.row,.brand,nav{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.bar,.examples{justify-content:space-between}
+header .bar{min-height:66px;padding:14px 0}
+header a{color:white;text-decoration:none}
+header a:hover{text-decoration:underline}
+.brand{font-size:18px;letter-spacing:-.03em;font-weight:660;gap:10px}
+svg{width:30px}
+.hero{margin:34px 0 22px}
+h1{font-size:clamp(30px,4.2vw,44px);letter-spacing:-.047em;line-height:1.11}
+h2{font-size:20px;letter-spacing:-.025em}
+.hero p{margin-top:9px;color:var(--dim)}
+.row{gap:8px}
+.examples{margin-bottom:14px;font-size:14px;color:var(--dim);gap:10px}
+button,.picker{display:inline-block;border:1px solid #b8cacc;border-radius:6px;padding:8px 13px;font:600 14px/1.4 system-ui;cursor:pointer;color:var(--ink);background:white}
+button:not(:disabled):hover,.picker:hover{border-color:var(--teal);background:#e5f6ee;color:var(--teal)}
+:focus-visible,.picker:focus-within{outline:3px solid #4aa8c0;outline-offset:3px}
+button:disabled,.picker:has(:disabled){opacity:.48;cursor:default}
+.plain{background:none;border-color:transparent;color:var(--teal);padding:6px 3px}
+.picker{position:relative;overflow:hidden;margin:15px 0 9px;vertical-align:middle}
+.picker input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.inputs{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:10px 10px 0 0;background:white}
+.inputs section{min-width:0;padding:18px 24px}
+.inputs section+section{border-left:1px solid var(--line)}
+.inputs h2 span{color:var(--teal);font:600 13px ui-monospace,monospace;margin-right:9px}
+.file,#counts,#summary,td,code,#error{overflow-wrap:anywhere}
+.file{font-size:14px;color:var(--dim)}
+.score{padding:19px 24px;border-radius:0 0 10px 10px}
+.score h2{color:#c0f697}
+.score[data-verdict=FAIL] h2,.score[data-verdict=HOLD] h2{color:#ffd18c}
+#counts{font-size:14px;color:#d8e4ea}
+#error{background:#fff0e8;padding:14px;color:#8f321a}
+.caption{margin:22px 0 12px;gap:10px;font-size:14px}
+.caption label{white-space:nowrap}
+input{accent-color:var(--teal)}
+.scroll{border:1px solid var(--line);border-radius:8px;background:white;overflow:auto;max-height:65vh}
+table{border-spacing:0;width:100%;text-align:left;font-size:14px;table-layout:fixed}
+th,td{padding:12px 14px;vertical-align:top}
+th{position:sticky;top:0;background:#e9f0ef;color:var(--dim);font-size:13px}
+tbody tr+tr td{border-top:1px solid var(--line)}
+td small{display:block;color:var(--dim);font-size:13px}
+td:first-child{font-weight:620}
+td:last-child strong{color:var(--teal)}
+tr[data-issue] td:last-child strong{color:#993717}
+tr[data-issue]{background:#fff7ee}
+td small{font-weight:400}
+#empty{padding:12px}
+details{border-top:1px solid var(--line);padding:14px 0;color:var(--dim);font-size:14px}
+#fingerprint{margin-top:24px}
+details:last-child{margin-bottom:35px}
+summary{font-weight:620;color:var(--ink);cursor:pointer}
+code{display:block;margin:10px 0}
+li+li{margin-top:8px}
+@media(max-width:700px){
+ .hero{margin:22px 0 16px}
+ nav{font-size:14px}
+ .inputs{grid-template-columns:1fr}
+ .inputs section,.score{padding:14px}
+ .inputs section+section{border-left:0;border-top:1px solid var(--line)}
+ .picker{margin:8px 0}
+ .examples button{padding:7px 9px}
+ .examples .row{gap:6px}
+ table,tbody,tr{display:block}
+ thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ td{display:grid;grid-template-columns:108px minmax(0,1fr);padding:3px 12px}
+ td:before{content:attr(data-label);font-size:13px;color:var(--dim);font-weight:400}
+ td small{grid-column:2}
+ tbody tr+tr td{border-top:0}
+ tbody tr+tr{border-top:1px solid var(--line)}
+ tr{padding:10px 0}
+ .scroll{max-height:none}
+}
+#help{margin:12px 0 22px;color:var(--dim);font-size:14px}

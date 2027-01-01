@@ -123,3 +123,5 @@ pre{white-space:pre-wrap}h1{font-size:19pt}h2{font-size:14pt}h3{margin-bottom:5p
 #finding strong,#finding code,#paper{overflow-wrap:anywhere}
 #cases small.review{color:#78430b}
 @media print{.reference{display:none}}
+
+.compareLink{display:inline-block;margin-top:8px;font-size:15px;font-weight:650;color:var(--teal)}
