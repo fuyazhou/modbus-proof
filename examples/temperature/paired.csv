@@ -1,0 +1,3 @@
+id,name,transport,unitId,fc,start,count,address,type,order,scale,unit,expected,tolerance,request,reply,beforeRun,beforeValue,beforeUnit,afterRun,afterValue,afterUnit
+cold,Temperature,rtu,1,4,0,1,0,int16,AB,0.1,°C,-12.3,0,01 04 00 00 00 01 31 CA,01 04 02 FF 85 39 63,Unsigned reader,6541.3,°C,Signed reader,-12.3,°C
+warm,Temperature,rtu,1,4,0,1,0,int16,AB,0.1,°C,21.7,0,01 04 00 00 00 01 31 CA,01 04 02 00 D9 78 AA,Unsigned reader,21.7,°C,Signed reader,21.7,°C

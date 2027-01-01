@@ -9,7 +9,7 @@
 <link rel="icon" href="data:,"><link rel="stylesheet" href="observations.css"><link rel="stylesheet" href="revisions.css">
 <script defer src="decimal.js"></script><script defer src="core.js"></script>
 <script defer src="observations.js"></script><script defer src="revisions.js"></script>
-<script defer src="revision-example.js"></script><script defer src="revision-panel.js"></script>
+<script defer src="paired.js"></script><script defer src="revision-example.js"></script><script defer src="revision-panel.js"></script>
 </head>
 <body>
 <header><div class="wrap bar">
@@ -19,11 +19,14 @@
 <main class="wrap">
 <div class="hero">
 <h1>Compare decoder versions</h1>
-<p>Check two runs against the same reference readings. All files stay in this tab.</p>
+<p>Find fixes and regressions against the same reference. Your files stay in this tab.</p>
 </div>
 <noscript>Enable JavaScript to compare runs.</noscript>
-<div class="examples"><strong id="mode">Synthetic example</strong>
-<div class="row"><button class="plain" id="example">Load example</button><button id="clear">Clear files</button></div></div>
+<div class="examples">
+<div class="row"><label class="picker primary">Open paired CSV<input id="csvFile" type="file" accept=".csv,text/csv" aria-describedby="csvHint"></label>
+<button id="sampleCSV" class="plain">Sample CSV ↓</button></div>
+<div class="row"><button class="plain" id="example">Load example</button><button class="plain" id="mixed">Five-point regression</button><button id="clear">Clear files</button></div></div>
+<div class="sourceLine"><strong id="mode">Synthetic example</strong><span id="csvHint">Open one CSV or three JSON files. A new import replaces the example.</span></div>
 <div class="inputs">
 <section><h2><span>01</span>Reference</h2><div class="file" id="suiteLabel"></div>
 <label class="picker">Open suite<input type="file" id="suiteFile" accept=".json,application/json"></label>
@@ -37,6 +40,7 @@
 </div>
 <div class="bar score" role="status"><div><h2 id="status">Waiting for files</h2><p id="counts"></p></div>
 <div class="row"><button id="reverse" disabled>Swap runs ⇄</button><button id="export" disabled>Save report ↓</button></div></div>
+<div id="lockbar" hidden><span id="coverage"></span><button id="pin">Lock CSV reference</button></div>
 <p id="error" role="alert" hidden></p>
 <section id="results" hidden>
 <p id="lesson"></p>
@@ -49,12 +53,16 @@
 <details id="fingerprint"><summary>Verify file fingerprints · SHA-256</summary><div id="hashes"></div></details>
 </section>
 <details id="guide" open><summary>How to check your own runs</summary>
-<ol>
+<p><b>One spreadsheet</b></p>
+<p>Download Sample CSV and replace both synthetic rows. Keep the header and use one case per row. Enter full RTU or TCP frames, an independent reference value, and each build’s own reading and unit. Keep each build name consistent. Leave missing readings blank to put the check on hold. Keep all expected rows. A CSV alone cannot detect a deleted case.</p>
+<p>Use UTF-8, commas, decimal points and zero-based offsets. Keep hex and IDs as text. Use up to 1,000 rows. The CSV and each generated file must fit within 4 MiB. For reserved bit patterns, use JSON. CSV imports generate three JSON files locally. Fingerprints identify those files. Keep the original CSV separately.</p>
+<p>Check the full reference once, then select <b>Lock CSV reference</b> before opening the next CSV. The same cases, order, frames, targets and tolerances are required. Build names and observed readings may change. Clear files or reload to remove this tab’s lock.</p>
+<p><b>Three JSON files</b></p><ol>
 <li>Start with a verified Modbus Proof v1 suite. Use <a href="observations.html">Single run</a> to download its blank readings template. Keep the reference file unchanged.</li>
 <li>Run both versions of your decoder independently. Fill in the two templates with distinct run names, case IDs, actual values and units. Choose the three JSON files above, each up to 4 MiB. Selecting your first file replaces the example.</li>
 <li>PASS means the after run meets the supplied positive checks with complete evidence. FAIL means an after reading is outside tolerance or has the wrong unit. Warnings, missing values, extra IDs or blocked references take priority and produce HOLD. Invalid files cannot generate a report.</li>
 </ol></details>
 <p class="limit">This comparison covers supplied readings only. It cannot verify that a decoder ran, that it rejected faulty replies or that a device is ready for deployment.</p>
-<p id="ask"><a href="https://fuyazhou.github.io/one-person-company-lab/review/#desk-custom" rel="noreferrer">Discuss a decoding discrepancy ↗</a> · No files are transferred.</p>
+<p id="ask"><a href="https://fuyazhou.github.io/one-person-company-lab/review/#desk-decoder" rel="noreferrer">Request a decoder review ↗</a> · Only the service category carries over. No files or readings are shared.</p>
 </main>
 </body></html>

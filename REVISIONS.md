@@ -2,6 +2,10 @@
 
 [Try the two-run comparison](https://fuyazhou.github.io/modbus-proof/revisions.html). Swap the synthetic readings to see the cold case regress. The warm case still passes. The [fictional test specification and Python readers](examples/temperature/README.txt) are reproducible locally.
 
+For a spreadsheet, download **Sample CSV**, replace the sample rows, then select **Open paired CSV**. See [the column guide and CLI](PAIRED.md). The three JSON downloads from a CSV import are generated locally. Keep the original CSV separately. Editing reference fields changes the baseline. Use the original fixed JSON suite for independent reruns or reserved patterns.
+
+## Three JSON files
+
 Use the same saved Proof v1 suite for both decoder versions. Follow [Collect a run](OBSERVATIONS.md#collect-a-run) twice, recording each decoder's own readings under a distinct run label. Keep the original suite and both `modbus-observations/1` files. Each must be a nonempty regular UTF-8 JSON file up to 4 MiB.
 
 Run locally with Node.js 20 or later. No packages, network or device access are required.

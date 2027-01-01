@@ -43,3 +43,18 @@ td:first-child small{font-family:ui-monospace,monospace}
  td:before{display:none}
  td small,td:last-child{font-size:10px}
 }
+
+.examples .picker{margin:0}
+.picker.primary{background:var(--teal);color:white;border-color:var(--teal)}
+.picker.primary:hover{background:#005344}
+#sampleCSV{padding-inline:8px}
+.sourceLine{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;margin:0 0 10px;font-size:13px;color:var(--dim)}
+#mode{overflow-wrap:anywhere;max-width:100%}
+#guide p{margin:10px 0;max-width:88ch}
+#ask{padding:17px 0;border-top:1px solid var(--line)}
+#ask a{font-weight:650}
+@media print{.examples,#csvHint{display:none!important}}
+
+#lockbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line);font-size:13px;color:var(--dim)}
+#pin{font-size:13px}
+#coverage{flex:1 1 260px;overflow-wrap:anywhere}

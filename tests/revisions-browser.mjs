@@ -3,6 +3,7 @@ import {readFileSync} from "node:fs";
 import {createRequire} from "node:module";
 import {resolve} from "node:path";
 import {pathToFileURL} from "node:url";
+import PairedCSV from "../docs/paired.js";
 import {compareRuns} from "../revisions.mjs";
 
 const args=process.argv.slice(2);
@@ -17,7 +18,7 @@ const encode=data=>Buffer.from(JSON.stringify(data));
 const {chromium}=createRequire(import.meta.url)("playwright");
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 try {
-  for (const width of [1280,320]) {
+  for (const width of [1280,320]) for(const flow of ["json","csv"]) {
     const page=await browser.newPage({viewport:{width,height:900},offline:!live,serviceWorkers:"block"});
     const context=page.context();
     const errors=[];
@@ -45,9 +46,9 @@ try {
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),
         "Horizontal overflow at "+width+" px");
     }
-    async function download(button) {
+    async function download(button, extension=/\.json$/i) {
       const [file]=await Promise.all([page.waitForEvent("download"),page.click(button)]);
-      assert.match(file.suggestedFilename(),/\.json$/i);
+      assert.match(file.suggestedFilename(),extension);
       return readFileSync(await file.path());
     }
     async function verdict(status,exportable=true) {
@@ -80,6 +81,7 @@ try {
     }
 
     await verdict("PASS");
+    if(flow==="json"){
     // Retain original bytes, including whitespace, for the suite fingerprint.
     const suite=await download("#saveSuite");
     const before=await download("#saveBefore");
@@ -142,8 +144,75 @@ try {
     await page.click("#clear");
     for (const key of Object.keys(files)) assert.equal(await page.inputValue("#"+key+"File"),"");
     await incomplete();
+    }else{
+    await page.click("#mixed");
+    const mixed=readFileSync(new URL("../examples/five-point/paired.csv",import.meta.url));
+    const five=await report("FAIL",...await PairedCSV.parse(mixed));
+    assert.deepEqual(five.counts,{RECOVERED:1,REGRESSED:1,WITHIN:3,STILL_FAILING:0,UNRESOLVED:0});
+    assert.equal(five.before.summary.passed,4);
+    assert.equal(five.after.summary.passed,4);
+    const csv=await download("#sampleCSV",/\.csv$/);
+    assert.deepEqual(csv,readFileSync(new URL("../examples/temperature/paired.csv",import.meta.url)));
+    const openCSV=buffer=>page.setInputFiles("#csvFile",{name:"data.csv",mimeType:"text/csv",buffer});
+    await openCSV(csv);
+    const derived=await PairedCSV.parse(csv);
+    const checked=await report("PASS",...derived);
+    assert.deepEqual(checked.changes,[{id:"cold",transition:"RECOVERED"},{id:"warm",transition:"WITHIN"}]);
+    for(const [i,button] of ["#saveSuite","#saveBefore","#saveAfter"].entries())
+      assert.deepEqual(await download(button),Buffer.from(derived[i]));
+    await page.click("#reverse");
+    await report("FAIL",derived[0],derived[2],derived[1]);
+    await load("suite",Buffer.from(derived[0]));
+    await incomplete();
+    const csvGap=Buffer.from(csv.toString().replace("Signed reader,-12.3","Signed reader,"));
+    await openCSV(csvGap);
+    assert.equal((await report("HOLD",...await PairedCSV.parse(csvGap))).counts.UNRESOLVED,1);
+    await openCSV(Buffer.from("broken"));
+    await verdict("HOLD",false);
+    await incomplete();
+    assert.ok(!await page.isVisible("#saveSuite"));
+    assert.match(await page.innerText("#error"),/CSV/);
+    await openCSV(csv);
+    await verdict("PASS");
+    await page.click("#clear");
+    await incomplete();
+    assert.equal(await page.inputValue("#csvFile"),"");
+    await openCSV(csv);
+    await verdict("PASS");
+    await page.click("#pin");
+    assert.ok(await page.isDisabled("#suiteFile"));
+    const subset=Buffer.from(csv.toString().split("\n").filter(line=>!line.startsWith("cold,")).join("\n"));
+    await openCSV(subset);
+    await verdict("HOLD",false);
+    await incomplete();
+    assert.match(await page.innerText("#error"),/locked reference/);
+    await openCSV(csvGap);
+    await verdict("HOLD",true);
+    await openCSV(csv);
+    await verdict("PASS");
+    await page.click("#clear");
+    assert.ok(await page.isEnabled("#suiteFile"));
+    await incomplete();
+    // A slow prior read must never revive outputs after Clear.
+    await page.evaluate(()=>{
+      const input=document.querySelector("#csvFile");
+      const transfer=new DataTransfer();
+      transfer.items.add(new File([pairedSample],"late.csv"));
+      input.files=transfer.files;
+      let release;
+      const slow=new Promise(resolve=>release=resolve);
+      const file=input.files[0], original=file.arrayBuffer.bind(file);
+      file.arrayBuffer=async()=>{await slow;return original()};
+      window.settled=input.onchange({target:input});
+      document.querySelector("#clear").click();
+      release();
+    });
+    await page.evaluate(()=>window.settled);
+    await incomplete();
+    assert.equal(await page.innerText("#status"),"Waiting for files");
+    }
     await page.close();
     assert.deepEqual(errors,[]);
-    console.log("PASS revisions browser",live?"live":kit?"kit":"offline",width);
+    console.log("PASS revisions browser",live?"live":kit?"kit":"offline",width,flow);
   }
 } finally { await browser.close(); }
