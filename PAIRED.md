@@ -43,3 +43,7 @@ A mismatched or malformed fingerprint exits 3 without a report. A matching finge
 [Try the five-point regression](https://fuyazhou.github.io/modbus-proof/revisions.html?demo=regression). Both synthetic decoders read one saved FC04 reply. The newer decoder fixes the signed temperature, but the current moves from 2.63 A to 26.3 A against a fixed 2.63 A target. Pressure, speed and voltage remain within tolerance. Counting failures alone hides this exchange.
 
 [Download the CSV](examples/five-point/paired.csv) or regenerate it with `python3 examples/five-point/make.py`. Run `node revisions.mjs --csv examples/five-point/paired.csv`. Expect exit code 1, one recovered reading, one regression and three readings within tolerance. All register data and targets are fictional. No device or production test is involved.
+
+## A control with two PyModbus releases
+
+[Reproduce the independent software runs](examples/version-controls/README.md) on the same five-point response. The two installed versions returned the same register values. Both mapped runs passed all five reference checks. The deliberately incorrect readings in the regression exercise come from separate synthetic decoders.

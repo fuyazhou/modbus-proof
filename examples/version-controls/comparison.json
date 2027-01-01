@@ -1,0 +1,193 @@
+{
+  "schema": "modbus-revisions/1",
+  "status": "PASS",
+  "scope": "Supplied positive readings only. Parser execution, fault rejection and device compatibility are unverified.",
+  "suiteSha256": "86ef4dd3173989c0f4dd4b995c40ae2c17ca5b4a70c7348ecf232dbf74d68dd4",
+  "before": {
+    "schema": "modbus-comparison/1",
+    "run": "PyModbus 3.11.4",
+    "suiteSha256": "86ef4dd3173989c0f4dd4b995c40ae2c17ca5b4a70c7348ecf232dbf74d68dd4",
+    "status": "PASS",
+    "summary": {
+      "total": 5,
+      "passed": 5,
+      "failed": 0,
+      "missing": 0,
+      "extra": 0,
+      "blocked": 0,
+      "warnings": 0
+    },
+    "rows": [
+      {
+        "id": "temp",
+        "name": "Air temperature",
+        "unit": "degC",
+        "expected": -7.5,
+        "tolerance": 0,
+        "actual": -7.5,
+        "actualUnit": "degC",
+        "delta": 0,
+        "status": "PASS",
+        "reason": "Within tolerance."
+      },
+      {
+        "id": "pressure",
+        "name": "Air pressure",
+        "unit": "kPa",
+        "expected": 34.2,
+        "tolerance": 0,
+        "actual": 34.2,
+        "actualUnit": "kPa",
+        "delta": 0,
+        "status": "PASS",
+        "reason": "Within tolerance."
+      },
+      {
+        "id": "speed",
+        "name": "Fan speed",
+        "unit": "rpm",
+        "expected": 1478,
+        "tolerance": 0,
+        "actual": 1478,
+        "actualUnit": "rpm",
+        "delta": 0,
+        "status": "PASS",
+        "reason": "Within tolerance."
+      },
+      {
+        "id": "current",
+        "name": "Motor current",
+        "unit": "A",
+        "expected": 2.63,
+        "tolerance": 0,
+        "actual": 2.63,
+        "actualUnit": "A",
+        "delta": 0,
+        "status": "PASS",
+        "reason": "Within tolerance."
+      },
+      {
+        "id": "voltage",
+        "name": "Sensor voltage",
+        "unit": "V",
+        "expected": 23.8,
+        "tolerance": 0,
+        "actual": 23.8,
+        "actualUnit": "V",
+        "delta": 0,
+        "status": "PASS",
+        "reason": "Within tolerance."
+      }
+    ],
+    "observationsSha256": "325be8a7881fcf2ffdf6a5d950db75fb6f03ede22808842a779e92b264631311",
+    "scope": "Supplied positive readings only. Parser execution, fault rejection and device compatibility are unverified."
+  },
+  "after": {
+    "schema": "modbus-comparison/1",
+    "run": "PyModbus 3.17.0",
+    "suiteSha256": "86ef4dd3173989c0f4dd4b995c40ae2c17ca5b4a70c7348ecf232dbf74d68dd4",
+    "status": "PASS",
+    "summary": {
+      "total": 5,
+      "passed": 5,
+      "failed": 0,
+      "missing": 0,
+      "extra": 0,
+      "blocked": 0,
+      "warnings": 0
+    },
+    "rows": [
+      {
+        "id": "temp",
+        "name": "Air temperature",
+        "unit": "degC",
+        "expected": -7.5,
+        "tolerance": 0,
+        "actual": -7.5,
+        "actualUnit": "degC",
+        "delta": 0,
+        "status": "PASS",
+        "reason": "Within tolerance."
+      },
+      {
+        "id": "pressure",
+        "name": "Air pressure",
+        "unit": "kPa",
+        "expected": 34.2,
+        "tolerance": 0,
+        "actual": 34.2,
+        "actualUnit": "kPa",
+        "delta": 0,
+        "status": "PASS",
+        "reason": "Within tolerance."
+      },
+      {
+        "id": "speed",
+        "name": "Fan speed",
+        "unit": "rpm",
+        "expected": 1478,
+        "tolerance": 0,
+        "actual": 1478,
+        "actualUnit": "rpm",
+        "delta": 0,
+        "status": "PASS",
+        "reason": "Within tolerance."
+      },
+      {
+        "id": "current",
+        "name": "Motor current",
+        "unit": "A",
+        "expected": 2.63,
+        "tolerance": 0,
+        "actual": 2.63,
+        "actualUnit": "A",
+        "delta": 0,
+        "status": "PASS",
+        "reason": "Within tolerance."
+      },
+      {
+        "id": "voltage",
+        "name": "Sensor voltage",
+        "unit": "V",
+        "expected": 23.8,
+        "tolerance": 0,
+        "actual": 23.8,
+        "actualUnit": "V",
+        "delta": 0,
+        "status": "PASS",
+        "reason": "Within tolerance."
+      }
+    ],
+    "observationsSha256": "8d427f074f80a99593f3ea4448db1878a5b2f85d22853db383de90d409dc488d",
+    "scope": "Supplied positive readings only. Parser execution, fault rejection and device compatibility are unverified."
+  },
+  "changes": [
+    {
+      "id": "temp",
+      "transition": "WITHIN"
+    },
+    {
+      "id": "pressure",
+      "transition": "WITHIN"
+    },
+    {
+      "id": "speed",
+      "transition": "WITHIN"
+    },
+    {
+      "id": "current",
+      "transition": "WITHIN"
+    },
+    {
+      "id": "voltage",
+      "transition": "WITHIN"
+    }
+  ],
+  "counts": {
+    "RECOVERED": 0,
+    "REGRESSED": 0,
+    "STILL_FAILING": 0,
+    "WITHIN": 5,
+    "UNRESOLVED": 0
+  }
+}

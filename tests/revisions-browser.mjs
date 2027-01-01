@@ -167,6 +167,10 @@ try {
     const csvGap=Buffer.from(csv.toString().replace("Signed reader,-12.3","Signed reader,"));
     await openCSV(csvGap);
     assert.equal((await report("HOLD",...await PairedCSV.parse(csvGap))).counts.UNRESOLVED,1);
+    const beforeGap=Buffer.from(csv.toString().replace("Unsigned reader,6541.3","Unsigned reader,"));
+    await openCSV(beforeGap);
+    await verdict("HOLD",true);
+    assert.equal(await page.innerText("#status"),"HOLD · Incomplete comparison");
     await openCSV(Buffer.from("broken"));
     await verdict("HOLD",false);
     await incomplete();

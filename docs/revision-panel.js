@@ -62,7 +62,7 @@
     $("rows").replaceChildren(tbody);
     const countSummary=Object.entries(counts).filter(([,v])=>v)
       .map(([k,v])=>v+" "+k.toLowerCase().replaceAll("_"," ")).join(" · ");
-    status(verdict+" · After run",countSummary);
+    status(verdict+(verdict==="HOLD"?" · Incomplete comparison":" · After run"),countSummary);
     $("lesson").textContent=demo?
       "The bytes FF 85 represent −123 counts. The unsigned reader reports 6541.3 °C instead of −12.3 °C. Both readers agree on the warm control.":
       "Before: "+before.run+"   →   After: "+after.run;
