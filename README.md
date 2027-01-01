@@ -2,6 +2,14 @@
 
 Run regression checks on stored Modbus RTU and TCP reads in a browser or from a command line. Both entry points use [docs/core.js](docs/core.js). No dependencies are required at runtime. No serial ports, sockets, analytics or accounts are used. Use only synthetic or authorized, sanitized data. Treat downloaded suites and reports as sensitive if they contain real frames.
 
+## One PZEM AC read, six checks
+
+[Open the block checker](https://fuyazhou.github.io/modbus-proof/?demo=pzem). The initial six passes come from a synthetic exchange. For your own test, enter the RTU unit ID, one saved FC04 pair including both CRCs, and six separately recorded expectations. Use ten registers starting at zero. Confirm replacement to build a new suite. You can save it and run it again with the CLI. Each case now has its own copy of the frames. Changing one case in the editor leaves the other five untouched.
+
+The [ESPHome 2025.10.5 decoder](https://github.com/esphome/esphome/blob/2025.10.5/esphome/components/pzemac/pzemac.cpp#L12-L44) defines the offsets and scales. Current, power and energy use the low word first. For example, energy words E240 and 0001 mean 65,536 + 57,920 = 123,456 Wh. The last register is outside these six checks. This preset compares exactly. Set tolerances in the individual cases if your agreed reference needs them.
+
+In a local replay of [three exchanges from an ESPHome issue](https://github.com/esphome/esphome/issues/12154#issuecomment-3589255812), all 18 values matched the driver's own output. Changing a reference by 1 V or flipping a reply CRC bit caused failure. These checks cannot verify physical accuracy or resolve the reported intermittent CRC problem. The downloadable example contains only synthetic data.
+
 ## Test a separate parser
 
 [Compare recorded readings](https://fuyazhou.github.io/modbus-proof/observations.html) or open [the comparator offline](docs/observations.html). Load a trusted, passing suite and download a blank readings template. Execute your decoder separately, verify the units and populate the observations from its output. Use the [CLI and JUnit guide](OBSERVATIONS.md) for continuous integration. Results cover the supplied positive readings only.
@@ -94,7 +102,9 @@ Use a UTF-8 JSON object up to 4 MiB with 1–1,000 cases. All keys shown above a
 | type, order | uint16 or int16 with AB or BA. uint32, int32 or IEEE float32 with ABCD, CDAB, BADC or DCBA. Letters describe wire order, with A most significant. |
 | scale, expected, tolerance | Finite numbers. Multiply the decoded value by nonzero scale. Compare the absolute difference from expected with nonnegative tolerance, inclusive. See version 1.2 comparison rules. Allow for float32 representation error when specifying tolerance. |
 | invalid | Optional list of up to 256 reserved wire patterns in contiguous hex, for example `["FFFF","FFFE"]` for a 16-bit point. A match always fails. |
-| request, reply | Complete RTU frames in hex, including low-byte-first CRC, or complete TCP application messages with a seven-byte MBAP header and no CRC. Whitespace may separate whole bytes. Alternatively prefix every byte, as in `0x01 0x04`. Maximum 2,048 characters each. |
+| request, reply | Complete RTU frames in hex, including low-byte-first CRC, or complete TCP application messages with a seven-byte MBAP header and no CRC. Use contiguous hex (`0104`), whitespace between bytes (`01 04`), a prefix on every byte (`0x01 0x04`), or colons between bytes (`01:04`). Maximum 2,048 characters each. |
+
+For colon-separated captures, paste just the frame, for example `07:03:00:05:00:01:94:6D`. Remove timestamps, direction labels and log text. Surrounding whitespace is fine. Each byte needs two hex digits with exactly one colon between bytes and no spaces or `0x` prefixes.
 
 Each case checks one point. Repeat a frame pair under separate IDs for multiple points. The engine checks both RTU CRCs or both TCP headers, unit and function, request start and quantity, reply byte count and frame lengths before decoding. Exceptions fail. Non-finite and underflowed readings fail. A matching value alone cannot prove that a map is correct. For example, zero may look identical under multiple word orders. Include distinct test patterns and independently review the source map, expected values and tolerances. A pass covers only these stored pairs. It gives no assurance of device compatibility, timing, electrical conditions or behavior under load.
 

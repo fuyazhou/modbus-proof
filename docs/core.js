@@ -16,6 +16,15 @@ const Proof = (() => {
     return [r & 255, r >> 8];
   }
   const frame = bytes => hex([...bytes, ...crc(bytes)]);
+  const frameBytes = s => {
+    if (typeof s !== "string" || s.length > 2048) return [];
+    if (s.includes(":")) {
+      const parts=s.trim().split(":");
+      if (!parts.every(token=>/^[a-f\d]{2}$/i.test(token))) return [];
+      return parts.map(x=>parseInt(x,16));
+    }
+    return bytes(s);
+  };
   const bytes = s => {
     if (typeof s !== "string" || s.length > 2048) return [];
     if (/^\s*0x/i.test(s)) {
@@ -95,7 +104,7 @@ const Proof = (() => {
     const errors = [];
     const result = {id:c.id, pass:false, errors};
     const tcp = c.transport==="tcp";
-    const request = bytes(c.request), reply = bytes(c.reply);
+    const request = frameBytes(c.request), reply = frameBytes(c.reply);
     const readWord = (b,i) => b[i]*256+b[i+1];
     function compare(field, got, wanted) {
       if (got!==wanted) errors.push(field+" — got "+got+", expected "+wanted+".");
@@ -104,7 +113,9 @@ const Proof = (() => {
     function payload(key,adu) {
       const min = tcp?9:5, max = tcp?260:256;
       if (adu.length<min || adu.length>max) {
-        errors.push(key+" — use "+min+"–"+max+" whole hex bytes.");
+        const hint = !adu.length && c[key.toLowerCase()].includes(":")
+          ? " For colon-separated bytes, use AA:BB:CC without spaces, prefixes or log text." : "";
+        errors.push(key+" — use "+min+"–"+max+" whole hex bytes."+hint);
         return [];
       }
       if (tcp) {
@@ -168,6 +179,6 @@ const Proof = (() => {
     const passed = results.filter(r=>r.pass).length;
     return {engine:"Modbus Proof 1.2", suite, pass:passed===results.length, passed, failed:results.length-passed, results};
   }
-  return {limit,parse,parseJSON,run,bytes,frame,word,integerToken};
+  return {limit,parse,parseJSON,run,bytes,frameBytes,frame,word,integerToken};
 })();
 if (typeof module !== "undefined") module.exports = Proof;

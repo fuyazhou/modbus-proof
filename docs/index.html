@@ -6,8 +6,8 @@
 <meta name="referrer" content="no-referrer">
 <title>Modbus Proof · Offline RTU and TCP read checks</title>
 <meta name="description" content="Replay saved Modbus RTU or TCP read pairs. Check CRC, MBAP transaction IDs, addresses, word order and expected values. Runs entirely in your browser.">
-<link rel="icon" href="data:,"><link rel="stylesheet" href="proof.css?v=3">
-<script defer src="decimal.js"></script><script defer src="manuals.js"></script><script defer src="core.js"></script><script defer src="app.js?v=2"></script>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="proof.css?v=4">
+<script defer src="decimal.js"></script><script defer src="manuals.js"></script><script defer src="core.js?v=2"></script><script defer src="pzem.js"></script><script defer src="app.js?v=4"></script>
 </head><body>
 <header><div class="wrap row">
 <a class="brand" href="https://fuyazhou.github.io/one-person-company-lab/"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#c0f697"/><path d="M4 17h6l3-8 5 15 3-9h7" stroke="#0b2132" stroke-width="2.5" stroke-linejoin="round"/></svg>Register Bench</a>
@@ -35,6 +35,19 @@
 <li><a href="https://www.eastroneurope.com/images/uploads/products/manuals/SDM320Y_User_Manual_2018_V1.1.pdf#page=43">Eastron SDM320Y · §4.3, printed p. 42</a> — pulse width setting read at offset 12. This is a configuration value.</li>
 </ul><p>Sources checked 1 January 2027. Zero tolerance tests the printed values only. Any edits create your own test, independent of the examples.</p>
 </details></section>
+<details id="pzem"><summary>Check a PZEM AC block · Six readings from one RTU exchange</summary>
+<p>Use a saved FC04 read of ten registers starting at zero. Paste only the hex bytes, including the CRC. Spaces and colons are supported. Leave out log labels and timestamps.</p>
+<p>Enter all six expected readings from a separate reference. Use Wh for energy and a ratio for power factor. The synthetic run uses its own inputs. The check uses exact decimal values. It does not assess metering accuracy or the alarm register.</p>
+<div class="fields" id="pzFields">
+<label>Unit ID<input id="pzUnit" inputmode="numeric" autocomplete="off" placeholder="1–247"></label>
+<label class="request">Request · hex<input id="pzRequest" autocomplete="off" spellcheck="false"></label>
+<label class="reply">Reply · hex<input id="pzReply" autocomplete="off" spellcheck="false"></label>
+</div>
+<div class="actions"><button id="pzCheck">Check six readings</button><button id="pzExample">Run synthetic example</button><button id="pzClear">Clear draft</button></div>
+<p id="pzDraft" role="status" hidden></p>
+<p role="alert" id="pzError" hidden></p>
+<p>Running a check creates a separate suite below. Later edits in the suite affect one case at a time. Reports include complete frames. <a id="pzSource" href="https://github.com/esphome/esphome/blob/2025.10.5/esphome/components/pzemac/pzemac.cpp#L12-L44" target="_blank" rel="noreferrer">ESPHome PZEM AC mapping · 2025.10.5</a></p>
+</details>
 <noscript>Enable JavaScript to run checks locally.</noscript>
 <p id="error" role="alert" hidden></p>
 <div class="bench">
@@ -42,7 +55,7 @@
 <div class="summary">
 <div class="row"><small>SUITE RESULTS</small><small>FC03 / FC04</small></div>
 <h2 id="title"></h2>
-<div id="score" role="status"></div>
+<div id="score" role="status" tabindex="-1"></div>
 </div>
 <div class="row sub"><b>Test cases</b><button id="copy">+ Duplicate</button></div>
 <button id="next" hidden>Next failed case ↓</button>
@@ -62,7 +75,7 @@
 <div id="finding" tabindex="-1" aria-live="polite"></div>
 <div id="hint"></div>
 <div id="inputs"></div>
-<p class="note">Use zero-based PDU addresses. The point must fit inside the requested block. <span id="frameHelp"></span> Paste plain hex or separate every byte as 0x01 0x04. Leave reserved hex blank if unused.</p>
+<p class="note">Use zero-based PDU addresses. The point must fit inside the requested block. <span id="frameHelp"></span> Use plain hex, 01:04 or 0x01 0x04. Omit timestamps and log labels. Leave reserved hex blank if unused.</p>
 <button id="again">Run suite ↑</button>
 </section>
 </div>

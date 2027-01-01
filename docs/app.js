@@ -60,6 +60,10 @@ function noteForTeam() {
   ].join("\n");
 }
 function markEdited() {
+  if (suite.name===PzemBlock.example().name || suite.name==="PZEM AC · Supplied references") {
+    suite.name="Edited PZEM AC · Verify inputs";
+    $("title").textContent=$("suiteName").value=suite.name;
+  }
   if (suite.name===manualSuite.name) {
     suite.name="Edited manual examples · Verify against source";
     $("title").textContent=$("suiteName").value=suite.name;
@@ -318,6 +322,56 @@ $("load").onclick=()=>{
     $("dialog").close();
   } catch(e) { message($("bad"),e.message); }
 };
+for(const [id,name,,unit] of PzemBlock.points) {
+  const label=el("label",name+(unit==="1"?"":" · "+unit));
+  const input=document.createElement("input");
+  input.id="pz"+id;
+  input.inputMode="decimal";
+  input.autocomplete="off";
+  label.append(input);
+  $("pzFields").append(label);
+}
+$("pzFields").oninput=()=>{
+  message($("pzError"));
+  message($("pzDraft"),"Draft changed. Check six readings to replace the previous suite below.");
+};
+function loadBlock(data,example=false) {
+  if (!confirm("Replace the suite below with six checks? Save your current suite first.")) return;
+  message($("pzError"));
+  openSuite(data);
+  message($("pzDraft"),example?"Showing a synthetic example. Your draft has not been checked.":"The last check created a separate suite below.");
+  const failed=report?.results.findIndex(r=>!r.pass);
+  if (failed>=0) select(failed);
+  $("score").focus();
+  $("score").scrollIntoView({block:"center"});
+}
+$("pzCheck").onclick=()=>{
+  try {
+    const id=$("pzUnit").value.trim();
+    const unit=/^\d{1,3}$/.test(id)?Number(id):NaN;
+    if (!Number.isInteger(unit)||unit<1||unit>247) throw Error("Enter a unit ID from 1 to 247.");
+    const pair=["Request","Reply"].map(field=>{
+      const hex=$("pz"+field).value.trim();
+      if (!Proof.frameBytes(hex).length) throw Error(field+" must contain just the hex bytes of one frame.");
+      return hex;
+    });
+    const values=PzemBlock.points.map(([id,name])=>{
+      const n=readNumber("expected",$("pz"+id).value.trim());
+      if (!Number.isFinite(n)||n<0) throw Error("Check the reference for "+name+". Enter a nonnegative decimal.");
+      if (id==="PF" && n>1) throw Error("Power factor must be a ratio from 0 to 1. Enter 0.9 for 90%.");
+      return n;
+    });
+    loadBlock(PzemBlock.build(unit,...pair,values));
+  } catch(e) { message($("pzError"),e.message+" The suite below is unchanged."); }
+};
+$("pzClear").onclick=()=>{
+  for(const input of $("pzFields").querySelectorAll("input")) input.value="";
+  message($("pzError"));
+  message($("pzDraft"),"Draft cleared. The suite below is unchanged and may still include your frames.");
+  $("pzUnit").focus();
+};
+$("pzExample").onclick=()=>loadBlock(PzemBlock.example(),true);
 const initial=new URLSearchParams(location.search).get("demo");
-if (initial==="manuals") openSuite(manualSuite);
+if (initial==="pzem") { $("pzem").open=true; openSuite(PzemBlock.example()); }
+else if (initial==="manuals") openSuite(manualSuite);
 else openSuite(initial==="tcp"?tcpDemo:demo,true);
