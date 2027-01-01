@@ -32,11 +32,14 @@ const Proof = (() => {
     const ids = new Set();
     for (const [i,c] of suite.cases.entries()) {
       const check = (ok, why) => { if (!ok) throw Error("Case "+(i+1)+" · "+why); };
-      check(exact(c,fields) || exact(c,[...fields,"invalid"]), "Required keys (only invalid is optional) — "+fields.join(", "));
+      const optional = ["invalid","transport"].filter(k=>c && Object.hasOwn(c,k));
+      check(exact(c,[...fields,...optional]), "Required keys (invalid and transport are optional) — "+fields.join(", "));
+      check(!Object.hasOwn(c,"transport") || ["rtu","tcp"].includes(c.transport), "transport must be rtu or tcp.");
+      const tcp = c.transport==="tcp";
       check(typeof c.id==="string" && /^[A-Za-z0-9._-]{1,100}$/.test(c.id) && !ids.has(c.id),"Missing, invalid or duplicate id.");
       ids.add(c.id);
       check(label(c.name) && label(c.unit),"Supply a point name and engineering unit.");
-      for (const [key,min,max] of [["unitId",1,247],["fc",3,4],["start",0,65535],["count",1,125],["address",0,65535]])
+      for (const [key,min,max] of [["unitId",tcp?0:1,tcp?255:247],["fc",3,4],["start",0,65535],["count",1,125],["address",0,65535]])
         check(Number.isInteger(c[key]) && c[key]>=min && c[key]<=max,key+" must be an integer from "+min+" to "+max+".");
       const width = widths.get(c.type);
       check(width && (width===1?["AB","BA"]:["ABCD","CDAB","BADC","DCBA"]).includes(c.order),"Invalid type or byte order.");
@@ -44,7 +47,7 @@ const Proof = (() => {
         typeof x==="string" && x.length===width*4 && /^[a-f0-9]+$/i.test(x)), "Reserved patterns must be an array of up to 256 full-width hex strings.");
       check(c.start+c.count<=65536 && c.address>=c.start && c.address+width<=c.start+c.count,"Point or block outside the requested register range.");
       check(Number.isFinite(c.scale) && c.scale!==0 && Number.isFinite(c.expected) && Number.isFinite(c.tolerance) && c.tolerance>=0,"Require finite expected value, nonzero scale and nonnegative tolerance.");
-      for (const key of ["request","reply"]) check(typeof c[key]==="string" && c[key].length<=2048 && c[key].trim(), "Supply "+key+" hex, including CRC (up to 2,048 characters).");
+      for (const key of ["request","reply"]) check(typeof c[key]==="string" && c[key].length<=2048 && c[key].trim(), "Supply "+key+" hex, including "+(tcp?"MBAP":"CRC")+" (up to 2,048 characters).");
     }
     return suite;
   }
@@ -80,27 +83,45 @@ const Proof = (() => {
   function inspect(c) {
     const errors = [];
     const result = {id:c.id, pass:false, errors};
-    const tx = bytes(c.request), rx = bytes(c.reply);
+    const tcp = c.transport==="tcp";
+    const request = bytes(c.request), reply = bytes(c.reply);
+    const readWord = (b,i) => b[i]*256+b[i+1];
     function compare(field, got, wanted) {
       if (got!==wanted) errors.push(field+" — got "+got+", expected "+wanted+".");
     }
-    for (const [key,b] of [["Request",tx],["Reply",rx]]) {
-      if (b.length<5 || b.length>256) { errors.push(key+" — use 5–256 whole hex bytes."); continue; }
-      compare(key+" CRC",hex(b.slice(-2)),hex(crc(b.slice(0,-2))));
+    // Both transports carry a unit byte followed by the same read PDU.
+    function payload(key,adu) {
+      const min = tcp?9:5, max = tcp?260:256;
+      if (adu.length<min || adu.length>max) {
+        errors.push(key+" — use "+min+"–"+max+" whole hex bytes.");
+        return [];
+      }
+      if (tcp) {
+        compare(key+" MBAP protocol ID",readWord(adu,2),0);
+        compare(key+" MBAP length",readWord(adu,4),adu.length-6);
+      } else compare(key+" CRC",hex(adu.slice(-2)),hex(crc(adu.slice(0,-2))));
+      const b = tcp?adu.slice(6):adu.slice(0,-2);
       compare(key+" unit",b[0],c.unitId);
       if (key==="Reply" && b[1]===(c.fc|128)) {
-        compare("Exception length",b.length,5);
+        compare("Exception length",adu.length,min);
         errors.push("Exception code 0x"+hex([b[2]])+".");
       } else compare(key+" function",b[1],c.fc);
+      return b;
     }
-    compare("Request length",tx.length,8);
-    if (tx.length===8) {
-      compare("Start",tx[2]*256+tx[3],c.start);
-      compare("Register count",tx[4]*256+tx[5],c.count);
+    const tx = payload("Request",request), rx = payload("Reply",reply);
+    if (tcp && request.length>=7 && reply.length>=7) {
+      const id = readWord(request,0);
+      compare("Reply transaction ID",readWord(reply,0),id);
+      if (readWord(reply,0)===id) result.transactionId = id;
     }
-    if (rx.length>=5 && !(rx[1]&128)) {
+    compare("Request length",request.length,tcp?12:8);
+    if (tx.length===6) {
+      compare("Start",readWord(tx,2),c.start);
+      compare("Register count",readWord(tx,4),c.count);
+    }
+    if (rx.length && !(rx[1]&128)) {
       compare("Reply byte count",rx[2],2*c.count);
-      compare("Reply length",rx.length,5+2*c.count);
+      compare("Reply length",reply.length,(tcp?9:5)+2*c.count);
     }
     if (errors.length) return result;
     const offset = 3+2*(c.address-c.start);
@@ -127,7 +148,7 @@ const Proof = (() => {
   function run(suite) {
     const results = validate(suite).cases.map(inspect);
     const passed = results.filter(r=>r.pass).length;
-    return {engine:"Modbus Proof 1.0", suite, pass:passed===results.length, passed, failed:results.length-passed, results};
+    return {engine:"Modbus Proof 1.1", suite, pass:passed===results.length, passed, failed:results.length-passed, results};
   }
   return {limit,parse,run,bytes,frame,word,integerToken};
 })();

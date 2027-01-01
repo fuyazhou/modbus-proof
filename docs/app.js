@@ -13,9 +13,18 @@ const demo = {
     {id:"TEMP",name:"Panel temperature",unitId:7,fc:3,start:20,count:1,address:20,type:"int16",order:"AB",scale:0.1,unit:"°C",expected:-11.8,tolerance:0.05,request:"07 03 00 14 00 01 C4 68",reply:"07 03 02 FF 8A F0 13"}
   ]
 };
+const tcpDemo = {
+  version:1,name:"Synthetic TCP meter",
+  cases:[
+    {id:"TCP-V",name:"Phase voltage",transport:"tcp",unitId:1,fc:4,start:0,count:3,address:0,type:"float32",order:"ABCD",scale:1,unit:"V",expected:230.5,tolerance:0.1,
+      request:"00 2A 00 00 00 06 01 04 00 00 00 03",reply:"00 29 00 00 00 09 01 04 06 43 66 80 00 89 13"},
+    {id:"TCP-HZ",name:"Line frequency",transport:"tcp",unitId:1,fc:4,start:0,count:3,address:2,type:"uint16",order:"BA",scale:0.01,unit:"Hz",expected:50.01,tolerance:0.005,
+      request:"00 2A 00 00 00 06 01 04 00 00 00 03",reply:"00 2A 00 00 00 09 01 04 06 43 66 80 00 89 13"}
+  ]
+};
 const numberKeys = "unitId fc start count address scale expected tolerance".split(" ");
 const controls = [
-  ["id","Case ID",1],["name","Point name",3],
+  ["id","Case ID",1],["name","Point name",2],["transport","Transport",1,["rtu","tcp"]],
   ["unitId","Unit ID"],["fc","Function",1,[3,4]],["start","Block start"],["count","Registers"],
   ["address","Point address"],["type","Data type",1,["float32","uint32","int32","uint16","int16"]],["order","Byte order",1,["ABCD","CDAB","BADC","DCBA","AB","BA"]],["scale","Scale"],
   ["unit","Unit"],["expected","Expected"],["tolerance","± Tolerance"],["invalid","Reserved hex"],
@@ -48,7 +57,7 @@ function readNumber(key,s) {
 for (const [key,name,span=1,options] of controls) {
   const label=el("label",name);
   const control=document.createElement(options?"select":["request","reply"].includes(key)?"textarea":"input");
-  if (options) for (const value of options) control.add(new Option(key==="fc"?"FC0"+value:value,value));
+  if (options) for (const value of options) control.add(new Option(key==="fc"?"FC0"+value:key==="transport"?value.toUpperCase():value,value));
   control.id=key;
   if (key==="request") control.rows=1;
   control.spellcheck=false;
@@ -59,6 +68,10 @@ for (const [key,name,span=1,options] of controls) {
   control.oninput=()=>{
     const c=suite.cases[index];
     c[key]=numberKeys.includes(key)?readNumber(key,control.value):control.value;
+    if (key==="transport") {
+      if (control.value==="rtu") delete c.transport;
+      describeFrame(c);
+    }
     if (key==="invalid") {
       if (control.value.trim()) c.invalid=control.value.trim().split(/[ ,]+/);
       else delete c.invalid;
@@ -73,19 +86,42 @@ $("suiteName").oninput=()=>{
   suite.name=$("title").textContent=$("suiteName").value;
   invalidate();
 };
+function describeFrame(c) {
+  $("frameHelp").textContent=c.transport==="tcp"
+    ?"TCP requires a complete MBAP header and PDU, without CRC."
+    :"RTU requires the complete frame including both CRC bytes.";
+}
 function select(i) {
   index=i;
   const c=suite.cases[i],r=report?.results[i];
-  for (const [key] of controls) $(key).value=c[key]??"";
+  for (const [key] of controls) $(key).value=c[key]??(key==="transport"?"rtu":"");
+  describeFrame(c);
   $("position").textContent="CASE "+(i+1)+" / "+suite.cases.length;
   Array.from($("cases").children).forEach((b,j)=>b.setAttribute("aria-pressed",i===j));
   $("remove").disabled=suite.cases.length===1;
   $("copy").disabled=suite.cases.length===1000;
   const box=$("finding");
-  $("hint").hidden=!(challenge && c.id==="HZ" && r && !r.pass && c.reply===demo.cases[0].reply && c.order==="ABCD");
+  const pristine = original => challenge && r && !r.pass && JSON.stringify(c)===JSON.stringify(original);
+  const wordFault=pristine(demo.cases[0]), tcpFault=pristine(tcpDemo.cases[0]);
+  const hint=$("hint");
+  hint.hidden=!(wordFault || tcpFault);
+  hint.replaceChildren();
+  if (wordFault || tcpFault) {
+    const action=el("button",tcpFault?"Use reply 42 and rerun":"Try CDAB and rerun");
+    action.onclick=()=>{
+      if (tcpFault) c.reply=tcpDemo.cases[1].reply;
+      else c.order="CDAB";
+      run();
+      $("finding").focus();
+    };
+    hint.append(el("span",tcpFault
+      ?"Reply 41 belongs to another transaction. Use the saved response for request 42 from the synthetic example. Preserve original bytes in real investigations."
+      :"The synthetic meter sends the low word first. Try CDAB to read the frequency."),action);
+  }
   if (!r) return;
   box.className=r.pass?"pass":"fail";
   box.replaceChildren(el("b",r.pass?"Pass":"Fail"),el("span","Expected "+c.expected+" ± "+c.tolerance+" "+c.unit));
+  if (c.transport==="tcp" && r.transactionId!==undefined) box.append(el("code","TCP · Transaction "+r.transactionId));
   if (r.value!==undefined) {
     box.append(el("strong",r.value+" "+c.unit),el("code",r.wire+" → "+r.canonical+" · Raw "+r.raw+" × "+c.scale));
   }
@@ -141,6 +177,7 @@ $("next").onclick=()=>{
   }
 };
 $("sample").onclick=()=>{if(confirm("Replace the current suite with the synthetic demo?")) openSuite(demo,true);};
+$("tcpSample").onclick=()=>{if(confirm("Replace the current suite with the synthetic TCP example?")) openSuite(tcpDemo,true);};
 $("copy").onclick=()=>{
   const copy={...suite.cases[index]};
   let i=suite.cases.length+1;
@@ -168,11 +205,11 @@ $("report").onclick=()=>save(report,"report");
 function buildPaper() {
   const paper=$("paper");
   paper.replaceChildren(el("h1","Register Bench · "+report.engine),el("h2",suite.name+" · "+$("score").textContent),
-    el("p",new Date().toISOString()+" · Stored RTU reads only. No hardware verification. Point addresses are zero-based."));
+    el("p",new Date().toISOString()+" · Stored reads only. No hardware verification. Point addresses are zero-based."));
   suite.cases.forEach((c,i)=>{
     const r=report.results[i],block=el("section","");
     block.append(el("h3",(r.pass?"PASS":"FAIL")+" · "+c.id+" · "+c.name),
-      el("p","Unit "+c.unitId+" · FC0"+c.fc+" · Block "+c.start+" + "+c.count+" registers · Point "+c.address+" · "+c.type+" / "+c.order+" × "+c.scale),
+      el("p",(c.transport==="tcp"?"TCP · Transaction "+(r.transactionId??"unavailable"):"RTU")+" · Unit "+c.unitId+" · FC0"+c.fc+" · Block "+c.start+" + "+c.count+" registers · Point "+c.address+" · "+c.type+" / "+c.order+" × "+c.scale),
       el("p","Reserved wire hex "+(c.invalid?.join(", ")||"—")),
       el("p","Expected "+c.expected+" ± "+c.tolerance+" "+c.unit+" · Observed "+(r.value??"unavailable")+" · Absolute error "+(r.delta??"—")),
       el("pre","TX "+c.request+"\nRX "+c.reply+(r.wire?"\nWire "+r.wire+" → "+r.canonical+" · Raw "+(r.raw??"—"):"")),
@@ -181,21 +218,34 @@ function buildPaper() {
   });
 }
 $("print").onclick=()=>window.print();
+let fileRevision=0;
 $("import").onclick=()=>{
+  ++fileRevision;
+  $("load").disabled=false;
   $("file").value=$("json").value="";
   message($("bad"));
   $("dialog").showModal();
 };
 $("cancel").onclick=()=>$("dialog").close();
 $("file").onchange=async()=>{
+  const revision=++fileRevision;
   const file=$("file").files[0];
+  $("load").disabled=Boolean(file);
   if (!file) return;
   $("json").value="";
   message($("bad"));
   try {
     if (file.size>Proof.limit) throw Error("Suite exceeds 4 MiB.");
-    $("json").value=new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer());
-  } catch(e) { message($("bad"),e.message); }
+    const content=new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer());
+    if (revision===fileRevision) $("json").value=content;
+  } catch(e) { if (revision===fileRevision) message($("bad"),e.message); }
+  finally { if (revision===fileRevision) $("load").disabled=false; }
+};
+$("json").oninput=()=>{
+  ++fileRevision;
+  $("file").value="";
+  $("load").disabled=false;
+  message($("bad"));
 };
 $("load").onclick=()=>{
   try {
@@ -204,4 +254,4 @@ $("load").onclick=()=>{
     $("dialog").close();
   } catch(e) { message($("bad"),e.message); }
 };
-openSuite(demo,true);
+openSuite(new URLSearchParams(location.search).get("demo")==="tcp"?tcpDemo:demo,true);

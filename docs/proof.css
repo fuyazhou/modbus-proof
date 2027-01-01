@@ -24,7 +24,7 @@ button,summary{cursor:pointer;font-size:14px;font-weight:600}
 button:hover:not(:disabled){background:#ecf2f1;border-color:var(--teal)}
 button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:3px solid #158777;outline-offset:2px}
-.actions button{padding:11px 15px}
+.actions{flex-wrap:wrap}.actions button{padding:11px 12px}
 #run,#load{background:var(--ink);color:var(--lime);border-color:var(--ink)}
 #run:hover,#load:hover{background:#184561}
 .bench{display:grid;grid-template-columns:minmax(310px,34%) 1fr;gap:20px;align-items:start}
@@ -55,7 +55,7 @@ small{font-size:12px;letter-spacing:.06em;font-weight:600;color:var(--dim)}
 #finding strong{flex-basis:100%;font-size:23px;letter-spacing:-.02em}
 #finding p{color:inherit;flex-basis:100%}
 #hint,.note{font-size:13px}
-#hint{color:#254e61}
+#hint{color:#254e61}#hint button{display:block;color:var(--teal);margin-top:9px;padding:6px 10px;font-size:13px}
 #inputs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .span4{grid-column:1/-1}.span3{grid-column:span 3}.span2{grid-column:span 2}
 label{display:block;color:var(--dim);font-size:13px;font-weight:570}
@@ -86,7 +86,7 @@ nav{font-size:13px;gap:15px}
 .actions button{font-size:13px;flex:auto;padding:10px 6px}
 .editor{padding:12px 15px 18px}
 #inputs{grid-template-columns:repeat(2,minmax(0,1fr))}
-.span3{grid-column:span 1}
+.span3{grid-column:span 1}#inputs label:nth-child(2){grid-column:span 1}#inputs label:nth-child(3){grid-column:span 2}
 input,textarea,select{font-size:16px}
 #finding strong{font-size:19px}
 }

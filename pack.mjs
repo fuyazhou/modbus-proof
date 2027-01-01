@@ -1,28 +1,42 @@
 import {readFileSync} from "node:fs";
 import proof from "./docs/core.js";
+function tcpFrame(bytes) {
+  // Length includes the unit identifier. Both synthetic ADUs use transaction 1.
+  const adu = [0,1,0,0,...proof.word(bytes.length),...bytes];
+  return Buffer.from(adu).toString("hex").toUpperCase().match(/../g).join(" ");
+}
 try {
-  if (process.argv.length!==3) throw Error("Usage: node pack.mjs data/devices.json > suite.json");
-  const devices = JSON.parse(readFileSync(process.argv[2],"utf8"));
+  const args = process.argv.slice(2);
+  if (args.length!==1 && !(args.length===3 && args[1]==="--transport" && ["rtu","tcp","all"].includes(args[2])))
+    throw Error("Usage: node pack.mjs data/devices.json [--transport tcp|rtu|all] > suite.json");
+  const transport = args[2] ?? "rtu";
+  const label = transport==="all" ? "RTU and TCP" : transport.toUpperCase();
+  const reason = transport==="rtu" ? "TCP or unconfirmed RTU" : transport==="tcp" ? "RTU or unconfirmed TCP" : "unconfirmed transport";
+  const devices = JSON.parse(readFileSync(args[0],"utf8"));
   if (!Array.isArray(devices)) throw Error("Expected a DEVICES array.");
   const cases = [];
   let unsupported=0, missing=0;
   for (const d of devices) {
-    if (d.transport!=="rtu") { unsupported++; continue; }
+    if (!["rtu","tcp"].includes(d.transport) || (transport!=="all" && d.transport!==transport)) { unsupported++; continue; }
     if (d.point===null) { missing++; continue; }
     const {name,unit,fc,address,type,order,scale,raw,value} = d.point;
     const data = proof.bytes(raw);
     if (!data.length || data.length!==order.length || !Number.isFinite(value) || !value || !d.manufacturer || !d.model || !name)
       throw Error("Incomplete point for "+d.slug);
     const count = data.length/2;
-    cases.push({id:d.slug,name:[d.manufacturer,d.model,name].join(" · "),unitId:1,fc,start:address,count,address,type,order,scale,unit,
+    const tcp = d.transport==="tcp";
+    // Sunny WebBox §3.4.1 reserves 1 for the gateway and 2 for plant parameters.
+    const unitId=tcp && d.manufacturer==="SMA" && d.revision==="WEBBOX_MODBUS-TB-EN-19 v1.9" ? 3 : 1;
+    const frame = tcp ? tcpFrame : proof.frame;
+    cases.push({id:d.slug,...(tcp ? {transport:"tcp"} : {}),name:[d.manufacturer,d.model,name].join(" · "),unitId,fc,start:address,count,address,type,order,scale,unit,
       invalid:d.point.invalid,expected:value,tolerance:Math.abs(value)*(type==="float32"?1e-6:1e-14),
-      request:proof.frame([1,fc,...proof.word(address),0,count]),reply:proof.frame([1,fc,data.length,...data])});
+      request:frame([unitId,fc,...proof.word(address),0,count]),reply:frame([unitId,fc,data.length,...data])});
   }
-  if (!cases.length) throw Error("No eligible cases. Skipped "+unsupported+" for TCP or unconfirmed RTU and "+missing+" without points.");
-  const json = JSON.stringify({version:1,name:"Synthetic RTU examples · Unit 1 is illustrative",cases},null,2);
+  if (!cases.length) throw Error("No eligible cases. Skipped "+unsupported+" for "+reason+" and "+missing+" without points.");
+  const json = JSON.stringify({version:1,name:"Synthetic "+label+" examples · "+(transport==="rtu"?"Unit 1 is illustrative":"Illustrative unit IDs"),cases},null,2);
   const report = proof.run(proof.parse(json));
   if (!report.pass) throw Error("Check point bytes or expected readings for "+report.results.filter(r=>!r.pass).map(r=>r.id).join(", "));
-  console.error(cases.length+" synthetic checks generated. "+unsupported+" skipped for TCP or unconfirmed RTU. "+missing+" RTU models without points skipped.");
+  console.error(cases.length+" synthetic checks generated. "+unsupported+" skipped for "+reason+". "+missing+" "+label+" models without points skipped.");
   console.log(json);
 } catch(e) {
   console.error(e.message);

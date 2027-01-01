@@ -4,7 +4,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
-<title>Modbus Proof · Register Bench</title>
+<title>Modbus Proof · Offline RTU and TCP read checks</title>
+<meta name="description" content="Replay saved Modbus RTU or TCP read pairs. Check CRC, MBAP transaction IDs, addresses, word order and expected values. Runs entirely in your browser.">
 <link rel="icon" href="data:,"><link rel="stylesheet" href="proof.css">
 <script defer src="core.js"></script><script defer src="app.js"></script>
 </head><body>
@@ -13,8 +14,8 @@
 <nav><a href="https://fuyazhou.github.io/modbus-atlas/">Device Atlas</a><a href="https://fuyazhou.github.io/integration-examples/">Examples</a><a href="https://fuyazhou.github.io/engineering-desk/?plan=suite">Scope a suite ↗</a></nav>
 </div></header>
 <main class="wrap">
-<div class="row heading"><div><h1>Modbus Proof</h1><p>Check stored RTU reads against your register map and expected values.</p></div>
-<div class="actions"><button id="sample">Reset demo</button><button id="import">Import JSON</button><button id="run">▶ &nbsp; Run suite</button></div></div>
+<div class="row heading"><div><h1>Modbus Proof</h1><p>Verify saved RTU and TCP reads against your register map.</p></div>
+<div class="actions"><button id="sample">RTU example</button><button id="tcpSample">TCP example</button><button id="import">Import JSON</button><button id="run">▶ &nbsp; Run suite</button></div></div>
 <noscript>Enable JavaScript to run checks locally.</noscript>
 <p id="error" role="alert" hidden></p>
 <div class="bench">
@@ -34,16 +35,18 @@
 </aside>
 <section class="editor">
 <div class="row"><small id="position"></small><button id="remove">Remove case</button></div>
-<div id="finding" aria-live="polite"></div>
-<div id="hint">Demo challenge · The reply sends the low word first. Change byte order to CDAB and run the suite.</div>
+<div id="finding" tabindex="-1" aria-live="polite"></div>
+<div id="hint"></div>
 <div id="inputs"></div>
-<p class="note">Use zero-based PDU addresses. The point must fit inside the requested block. Use complete hex frames including CRC. Leave reserved hex blank if unused.</p>
+<p class="note">Use zero-based PDU addresses. The point must fit inside the requested block. <span id="frameHelp"></span> Leave reserved hex blank if unused.</p>
 <button id="again">Run suite ↑</button>
 </section>
 </div>
 <details><summary>Suite format and limits</summary>
-<p>Save the demo suite for a JSON template. Use version 1, a suite name and 1–1,000 cases with unique IDs. Only reserved hex is optional. Enter full wire patterns separated by commas, such as FFFF,FFFE. Each case tests one numeric point in a read of 1–125 registers. Unit IDs range from 1 to 247. The limit is 4 MiB per suite.</p>
-<p>Letters denote wire order with A as the most significant byte. The decoded number times scale must match the expected value within the absolute tolerance. A CRC error, exception or wrong read range blocks decoding. Confirm vendor byte order and scale independently.</p>
+<p>Use one complete request and its matching response per case. For TCP, reassemble the application bytes first. Omit the Ethernet, IP and TCP headers. Keep the seven-byte MBAP header. Do not paste a packet capture or a stream of multiple responses.</p>
+<p>Save the demo suite for a JSON template. Use version 1, a suite name and 1–1,000 cases with unique IDs. Optional case fields are transport (defaults to rtu) and invalid (reserved wire values). Enter full wire patterns separated by commas, such as FFFF,FFFE. Each case tests one numeric point in a read of 1–125 registers. Unit IDs range from 1 to 247 on RTU and 0 to 255 on TCP. This checker requires a matching unit in both messages. The limit is 4 MiB per suite.</p>
+<p>Letters denote wire order with A as the most significant byte. The decoded number times scale must match the expected value within the absolute tolerance. A bad CRC, mismatched TCP transaction ID, exception or wrong range blocks decoding. Confirm vendor byte order and scale independently.</p>
+<p><a href="telegraf.json" download>Download a five-point TCP suite</a> from a local Telegraf run against a simulated meter. Import the JSON to replay two block reads. The values are synthetic.</p>
 <p>Run the same checks in CI with <code>node cli.mjs suite.json --json</code>. See the <a href="https://github.com/fuyazhou/modbus-proof">source and CLI guide</a>.</p></details>
 <footer><b>Local processing only</b> · Use synthetic or authorized, sanitized frames. No hardware connection or upload. Save your suite before leaving this page. A pass applies only to the supplied examples.</footer>
 </main>
