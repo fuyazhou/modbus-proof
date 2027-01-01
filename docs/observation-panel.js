@@ -9,8 +9,17 @@
     el("counts").textContent=detail;
     el("status").closest(".score").dataset.verdict=head.split(" ")[0];
   }
+  function scope(suite) {
+    // Offline kits may omit the external review links.
+    const options=el("scopeOptions");
+    if(!options)return;
+    options.hidden=!suite;
+    el("rtuOption").hidden=!suite||Proof.needsCustomReview(suite)||
+      manualSuite.cases.every(example=>suite.cases.some(c=>c.id===example.id && c.request===example.request));
+  }
   function clearResult() {
     generation++;
+    scope(null);
     result=sample=null;
     el("error").hidden=el("results").hidden=true;
     el("saveActual").disabled=el("saveResults").disabled=true;
@@ -76,6 +85,7 @@
     const comparison=await DecoderGate.report(base,bytes);
     if (current!==generation)return;
     result=comparison;
+    scope(base.suite);
     const s=result.summary;
     el("runLabel").textContent=result.run;
     el("saveResults").disabled=false;
@@ -102,6 +112,7 @@
         throw Error("Baseline failed at "+b.suite.cases[i].id+". "+b.reference.results[i].errors.join(" ")+" Review it in Modbus Proof.");
       }
       base=b;
+      scope(base.suite);
       el("saveTemplate").disabled=el("actualFile").disabled=false;
       status("Ready for readings","Baseline passed · "+b.reference.passed+" cases");
       if(example){

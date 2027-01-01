@@ -7,9 +7,9 @@
 <meta name="referrer" content="no-referrer">
 <title>Compare parser output · Modbus Proof</title>
 <link rel="icon" href="data:,"><link rel="stylesheet" href="observations.css">
-<script defer src="decimal.js"></script><script defer src="core.js"></script>
+<script defer src="decimal.js"></script><script defer src="manuals.js"></script><script defer src="core.js?v=3"></script>
 <script defer src="observations.js"></script><script defer src="observation-demo.js"></script>
-<script defer src="observation-panel.js"></script>
+<script defer src="observation-panel.js?v=2"></script>
 </head>
 <body>
 <header><div class="wrap bar">
@@ -51,7 +51,7 @@
 <p id="empty" hidden>No failures, holds or warnings.</p>
 </section>
 <details id="fingerprint" hidden><summary>Baseline SHA-256</summary><code id="sha"></code><p>Changing even a space changes the fingerprint. A match identifies the file but cannot prove who ran the parser.</p></details>
-<p id="help">Need independent test cases? <a href="https://fuyazhou.github.io/engineering-desk/?plan=suite" rel="noreferrer noopener" target="_blank">Scope an RTU parser review ↗</a> or <a href="https://fuyazhou.github.io/engineering-desk/?plan=custom" rel="noreferrer noopener" target="_blank">discuss TCP or mixed cases ↗</a>. No files are transferred.</p>
+<p id="help"><span id="scopeOptions" hidden>Need independent test cases? <span id="rtuOption"><a href="https://fuyazhou.github.io/engineering-desk/?plan=suite" rel="noreferrer noopener" target="_blank">Scope an RTU parser review ↗</a> for one model and configuration with up to 10 distinct points. </span><a href="https://fuyazhou.github.io/engineering-desk/?plan=custom" rel="noreferrer noopener" target="_blank">Discuss a custom review ↗</a>. No files are transferred.</span></p>
 <details id="guide"><summary>File guide and acceptance rules</summary>
 <ol>
 <li>Use a trusted, passing Modbus Proof v1 suite up to 4 MiB. Try <a href="telegraf.json" download>the five-point example ↓</a>. Keep the original bytes unchanged. Test data came from a local software simulator. Unit labels came from its point map.</li>

@@ -47,3 +47,9 @@ Keep the CLI exit status as the CI step result. Configure the test report collec
 JSON includes per-row reasons, deltas where available and any reference warnings. Review warnings before sign-off even on a PASS. Reports omit the original request and reply fields but can reveal labels, identifiers, values and units. Check them before sharing. A PASS covers only the supplied observations and suite.
 
 The comparison JSON and JUnit properties identify both input files by SHA-256. Whitespace changes the fingerprints. They do not authenticate the sender or prove which program ran. Preserve the exact inputs in a private location. A numeric pass with a warning deserves review. For example, an all-zero sample cannot distinguish byte orders. Check the per-case warning in JSON, the REVIEW line in text or the JUnit system-out element.
+
+## One temperature read, two outcomes
+
+From [Engineering Desk](https://fuyazhou.github.io/engineering-desk/?plan=suite), expand **Replay files and results**. Open suite.json and readings.json in the comparison page. Both reader modes yield 23.5 °C. Only the separate fault records distinguish the missed checksum. Match each negative.json entry by id and reason to its rejections.json id and variant. In the simulated faulty run, crc is marked accepted. Keep both checks together when reviewing an external parser.
+
+The scope links carry no evidence. TCP, mixed suites, the bundled four-model manual collection and more than ten distinct RTU register interpretations go to custom review. Check the actual device and configuration count before requesting a fixed review.

@@ -37,7 +37,7 @@ function message(node,text="") {
 }
 function route() {
   if (!$("reviewOptions")) return;
-  const individual=manualExamples || suite.cases.some(c=>c.transport==="tcp");
+  const individual=manualExamples || Proof.needsCustomReview(suite);
   $("scope").hidden=!individual;
   $("reviewOptions").hidden=individual;
   $("reviewOptions").open=false;

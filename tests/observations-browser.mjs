@@ -71,8 +71,14 @@ try {
       return report;
     }
     const load=data=>page.setInputFiles("#actualFile",jsonFile("observations.json",data));
+    async function scope(...plans) {
+      const links=page.locator("#help a:visible");
+      const urls=await links.evaluateAll(items=>items.map(a=>a.href));
+      assert.deepEqual(urls,kit?[]:plans.map(plan=>"https://fuyazhou.github.io/engineering-desk/?plan="+plan));
+    }
     async function clear() {
       await page.click("#clear");
+      await scope();
       for (const input of ["#baselineFile","#actualFile"]) assert.equal(await page.inputValue(input),"");
       for (const button of ["#saveTemplate","#saveActual","#saveResults","#actualFile"])
         assert.ok(await page.isDisabled(button));
@@ -82,6 +88,7 @@ try {
     }
 
     await verdict("FAIL");
+    await scope("custom");
     assert.equal(await page.locator("#rows tr[data-issue]").count(),1);
     await page.click("#loadRecorded");
     const recorded=await result("PASS");
@@ -141,10 +148,12 @@ try {
     await load({...actual,suiteSha256:"0".repeat(64)});
     await page.waitForSelector("#error");
     assert.match(await page.innerText("#error"),/fingerprint mismatch/i);
+    await scope();
     assert.ok(await page.isDisabled("#saveResults"));
     await fit();
     await load(actual);
     await verdict("PASS");
+    await scope("custom");
 
     // Changing only a trailing newline must invalidate the previous comparison.
     await page.setInputFiles("#baselineFile",{name:"new.json",mimeType:"application/json",
@@ -153,11 +162,31 @@ try {
     assert.notEqual(changed.suiteSha256,sha256);
     assert.ok(await page.isDisabled("#saveResults"));
     assert.ok(await page.isHidden("#results"));
+    const rtu={...cases[0],id:"legacy",count:2,request:"01 04 00 00 00 02 71 CB",
+      reply:"01 04 04 43 66 80 00 6F DF"};
+    delete rtu.transport;
+    const suite={version:1,name:"Private name",cases:[rtu,{...rtu,id:"explicit",transport:"rtu"}]};
+    await page.setInputFiles("#baselineFile",jsonFile("rtu.json",suite));
+    await page.waitForSelector("#saveTemplate:enabled");
+    await scope("suite","custom");
+    const manuals=createRequire(import.meta.url)("../docs/manuals.js");
+    await page.setInputFiles("#baselineFile",jsonFile("manuals.json",manuals));
+    await page.waitForSelector("#saveTemplate:enabled");
+    await scope("custom");
+    const over={...suite,cases:Array.from({length:11},(_,i)=>({...rtu,id:"point"+i,unit:"label"+i}))};
+    await page.setInputFiles("#baselineFile",jsonFile("large.json",over));
+    await page.waitForSelector("#saveTemplate:enabled");
+    await scope("custom");
+    suite.cases.push(cases[0]);
+    await page.setInputFiles("#baselineFile",jsonFile("mixed.json",suite));
+    await page.waitForSelector("#saveTemplate:enabled");
+    await scope("custom");
     const bad=JSON.parse(bytes);
     bad.cases[0].expected=1;
     await page.setInputFiles("#baselineFile",jsonFile("bad.json",bad));
     await page.waitForSelector("#error");
     assert.match(await page.innerText("#error"),/Baseline failed at p001/);
+    await scope();
     for (const id of ["#actualFile","#saveTemplate","#saveResults"]) assert.ok(await page.isDisabled(id));
     await clear();
     await fit();

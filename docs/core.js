@@ -179,6 +179,16 @@ const Proof = (() => {
     const passed = results.filter(r=>r.pass).length;
     return {engine:"Modbus Proof 1.2", suite, pass:passed===results.length, passed, failed:results.length-passed, results};
   }
-  return {limit,parse,parseJSON,run,bytes,frameBytes,frame,word,integerToken};
+  // Repeated samples at one address do not consume additional review points.
+  function needsCustomReview(suite) {
+    const points=new Set();
+    for(const c of suite.cases) {
+      if(c.transport==="tcp") return true;
+      points.add([c.unitId,c.fc,c.address,c.type,c.order,c.scale,c.unit].join(":"));
+      if(points.size>10) return true;
+    }
+    return false;
+  }
+  return {limit,parse,parseJSON,run,bytes,frameBytes,frame,word,integerToken,needsCustomReview};
 })();
 if (typeof module !== "undefined") module.exports = Proof;
