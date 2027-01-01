@@ -11,7 +11,9 @@ Open [docs/index.html](docs/index.html) locally in a modern browser, or serve th
 3. Run the suite. Look for the first failing case or jump between failures. Edits invalidate results until the next run. Fix invalid inputs before export.
 4. **Save suite** produces a rerunnable input. **Report JSON** includes the suite and individual findings. **Print / PDF** produces the complete engineering report, including the frames. Changes live in memory only.
 
-For an initial support discussion, expand **Share counts without frames**. The optional text note includes only aggregate case counts and fixed guidance. It omits suite names, case IDs, values, addresses and raw frames. Review the preview before sending it anywhere. The full JSON and print exports still include raw inputs. TCP, mixed and larger suites link to individual scoping. The standard RTU review covers a single model and configuration with up to ten points.
+For an initial support discussion, expand **Share counts without frames**. The optional text note includes only aggregate case counts and fixed guidance. It omits suite names, case IDs, values, addresses and raw frames. Review the preview before sending it anywhere. The full JSON and print exports still include raw inputs.
+
+**Plan a review** links directly to individual scoping for TCP, mixed suites and the four-model manual example. For other RTU suites, choose **Troubleshoot a read** for unexpected results, multiple models or configurations, more than ten distinct points or uncertain scope. Choose **Test an RTU parser** for synthetic regression tests covering one model and configuration with up to ten distinct points. Several cases can test the same point, and one frame can contain several points. A passing replay cannot establish device correctness. The links send only the selected plan. Save your work before leaving the page.
 
 ### Check a published exchange
 

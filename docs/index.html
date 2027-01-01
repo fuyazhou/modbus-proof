@@ -6,12 +6,19 @@
 <meta name="referrer" content="no-referrer">
 <title>Modbus Proof · Offline RTU and TCP read checks</title>
 <meta name="description" content="Replay saved Modbus RTU or TCP read pairs. Check CRC, MBAP transaction IDs, addresses, word order and expected values. Runs entirely in your browser.">
-<link rel="icon" href="data:,"><link rel="stylesheet" href="proof.css">
-<script defer src="decimal.js"></script><script defer src="manuals.js"></script><script defer src="core.js"></script><script defer src="app.js"></script>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="proof.css?v=2">
+<script defer src="decimal.js"></script><script defer src="manuals.js"></script><script defer src="core.js"></script><script defer src="app.js?v=2"></script>
 </head><body>
 <header><div class="wrap row">
 <a class="brand" href="https://fuyazhou.github.io/one-person-company-lab/"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#c0f697"/><path d="M4 17h6l3-8 5 15 3-9h7" stroke="#0b2132" stroke-width="2.5" stroke-linejoin="round"/></svg>Register Bench</a>
-<nav><a href="https://fuyazhou.github.io/modbus-atlas/">Device Atlas</a><a href="https://fuyazhou.github.io/integration-examples/">Examples</a><a id="scope" href="https://fuyazhou.github.io/engineering-desk/">Plan a review ↗</a></nav>
+<nav><a href="https://fuyazhou.github.io/modbus-atlas/">Device Atlas</a><a href="https://fuyazhou.github.io/integration-examples/">Examples</a><a id="scope" href="https://fuyazhou.github.io/engineering-desk/?plan=custom">Plan a review ↗</a>
+<details id="reviewOptions" hidden><summary>Plan a review</summary>
+<div>
+<a href="https://fuyazhou.github.io/engineering-desk/?plan=custom">Troubleshoot a read ↗</a>
+<p>Choose an individual review for unexpected results, multiple models or configurations, larger jobs or uncertain scope.</p>
+<a href="https://fuyazhou.github.io/engineering-desk/?plan=suite">Test an RTU parser ↗</a>
+<p>Synthetic regression tests for one model and configuration, up to 10 distinct points. Count each point once across repeated cases. These tests cannot verify a device.</p>
+</div></details></nav>
 </div></header>
 <main class="wrap">
 <div class="row heading"><div><h1>Modbus Proof</h1><p>Verify saved RTU and TCP reads against your register map.</p></div>

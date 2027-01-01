@@ -30,16 +30,17 @@ const controls = [
   ["unit","Unit"],["expected","Expected"],["tolerance","± Tolerance"],["invalid","Reserved hex"],
   ["request","Request · hex",4],["reply","Reply · hex",4]
 ];
-let suite,index,report,challenge;
+let suite,index,report,challenge,manualExamples;
 function message(node,text="") {
   node.hidden=!text;
   node.textContent=text;
 }
 function route() {
-  const tcp=suite.cases.some(c=>c.transport==="tcp");
-  const custom=tcp || suite.cases.length>10;
-  $("scope").href="https://fuyazhou.github.io/engineering-desk/?plan="+(custom?"custom":"suite");
-  $("scope").textContent=custom?"Plan a review ↗":"Scope an RTU suite ↗";
+  if (!$("reviewOptions")) return;
+  const individual=manualExamples || suite.cases.some(c=>c.transport==="tcp");
+  $("scope").hidden=!individual;
+  $("reviewOptions").hidden=individual;
+  $("reviewOptions").open=false;
 }
 function noteForTeam() {
   // Never interpolate frame contents, IDs, labels, error strings or other input text.
@@ -204,6 +205,9 @@ function run() {
   draw();
 }
 function openSuite(data,isDemo=false) {
+  // Keep the four-model example on individual review through edits and reimports.
+  manualExamples=data===manualSuite || manualSuite.cases.every(example=>
+    data.cases.some(c=>c.id===example.id && c.request===example.request));
   suite=structuredClone(data);
   challenge=isDemo;
   index=0;

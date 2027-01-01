@@ -15,7 +15,25 @@ try {
     await page.goto(new URL("../docs/index.html",import.meta.url).href);
     const score=()=>page.textContent("#score");
     assert.match(await score(),/2 passed.*1 failed/);
-    assert.match(await page.getAttribute("#scope","href"),/plan=suite$/);
+    const desk="https://fuyazhou.github.io/engineering-desk/?plan=";
+    const individual=async()=>{
+      assert(await page.isVisible("#scope"));
+      assert.equal(await page.getAttribute("#scope","href"),desk+"custom");
+      assert(await page.isHidden("#reviewOptions"));
+    };
+    const chooseReview=async()=>{
+      assert(await page.isHidden("#scope"));
+      await page.click("#reviewOptions summary");
+      assert.deepEqual(await page.locator("#reviewOptions a").evaluateAll(links=>links.map(a=>a.href)),
+        [desk+"custom",desk+"suite"]);
+      assert.match(await page.innerText("#reviewOptions"),/one model and configuration, up to 10 distinct points/);
+      assert(await page.locator("#reviewOptions div").evaluate(panel=>{
+        const bounds=panel.getBoundingClientRect();
+        return bounds.left>=0 && bounds.right<=innerWidth;
+      }));
+      await page.click("#reviewOptions summary");
+    };
+    await chooseReview();
     await page.screenshot({path:"qa-local/"+width+".png",fullPage:true});
     const fit=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await fit();
@@ -95,13 +113,14 @@ try {
       await page.click("#save");
       const path=await (await pending).path();
       assert.deepEqual(JSON.parse(readFileSync(path)),suite);
+      await chooseReview();
       assert.equal(spawnSync(process.execPath,["cli.mjs",path]).status,0);
     }
     await page.goto(new URL("../docs/index.html?demo=tcp",import.meta.url).href);
     assert.match(await score(),/1 passed.*1 failed/);
     assert.match(await page.innerText("#finding"),/transaction ID.*41.*42/);
     assert.equal(await page.inputValue("#transport"),"tcp");
-    assert.match(await page.getAttribute("#scope","href"),/plan=custom$/);
+    await individual();
     assert.match(await page.textContent("#preview"),/Failed before a usable value: 1/);
     await fit();
     await page.screenshot({path:"qa-local/tcp-"+width+".png",fullPage:true});
@@ -114,7 +133,7 @@ try {
     assert.match(await score(),/2 passed.*0 failed/);
     assert.match(await page.innerText("#finding"),/230.5 V/);
     await page.selectOption("#transport","rtu");
-    assert.match(await page.getAttribute("#scope","href"),/plan=custom$/);
+    await individual();
     assert(await page.isDisabled("#save"));
     await page.click("#run");
     assert.match(await score(),/1 passed.*1 failed/);
@@ -162,6 +181,18 @@ try {
     assert.match(await score(),/3 passed.*0 failed/);
     await page.goto(new URL("../docs/index.html?demo=manuals",import.meta.url).href);
     assert.match(await score(),/10 passed.*0 failed/);
+    await individual();
+    const manualDownload=page.waitForEvent("download");
+    await page.click("#save");
+    const manual=JSON.parse(readFileSync(await (await manualDownload).path()));
+    manual.name="Renamed manual examples";
+    await page.click("#import");
+    await page.fill("#json",JSON.stringify(manual));
+    await page.click("#load");
+    await individual();
+    page.once("dialog",d=>d.accept());
+    await page.click("#manuals");
+    await individual();
     assert.match(await page.innerText("#finding"),/-10.1 °C/);
     await page.locator("#sourceList summary").click();
     assert.equal(await page.locator("#sourceList a").count(),4);
@@ -170,12 +201,14 @@ try {
     await page.screenshot({path:"qa-local/manual-"+width+".png",fullPage:true});
     await page.selectOption("#type","uint16");
     assert.match(await page.inputValue("#suiteName"),/^Edited/);
+    await individual();
     await page.click("#run");
     assert.match(await score(),/9 passed.*1 failed/);
     assert.match(await page.innerText("#finding"),/6543.5 °C/);
     page.once("dialog",d=>d.accept());
     await page.click("#manuals");
     assert.match(await score(),/10 passed.*0 failed/);
+    await individual();
     await page.fill("#expected","-10.100000000000000001");
     await page.click("#run");
     assert(await page.isDisabled("#report"));
@@ -183,6 +216,7 @@ try {
     await page.fill("#request","0x01 0x03 0x00 0x00 0x00 0x03 0x05 0xCB");
     await page.click("#run");
     assert.match(await score(),/10 passed.*0 failed/);
+    await individual();
     page.once("dialog",d=>d.accept());
     await page.click("#sample");
     await page.fill("#expected","0");

@@ -12,7 +12,12 @@ header a:hover{text-decoration:underline}
 .brand{font-size:19px;letter-spacing:-.04em;font-weight:650}
 svg{width:31px}
 nav{font-size:14px;gap:26px;color:#e4eff1}
-nav a:last-child,#score{color:var(--lime)}
+#scope,#reviewOptions summary,#score{color:var(--lime)}
+#reviewOptions{position:relative;padding:0}
+#reviewOptions summary{font:inherit}
+#reviewOptions div{position:absolute;z-index:1;right:0;top:calc(100% + 10px);width:min(330px,88vw);padding:18px;background:white;border:1px solid var(--edge);border-radius:8px;box-shadow:0 5px 20px #0b213225}
+#reviewOptions a{font-weight:600;color:var(--teal);text-decoration:underline}
+#reviewOptions p+a{display:block;margin-top:14px}
 h1,h2,p{margin:0}
 h1{font-size:clamp(34px,4vw,48px);line-height:1.12;letter-spacing:-.055em}
 h2{font-size:23px;letter-spacing:-.03em;line-height:1.25}
@@ -79,7 +84,7 @@ dialog input,dialog textarea{margin:14px 0}
 .exports .row{margin-top:9px}
 .heading{margin:20px 0}
 header .wrap{flex-wrap:wrap;padding:14px 0}
-nav{font-size:13px;gap:15px}
+nav{font-size:13px;gap:15px;margin-left:auto}
 }
 @media(max-width:540px){
 .actions{gap:6px;flex-wrap:wrap;width:100%}
