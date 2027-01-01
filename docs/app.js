@@ -35,7 +35,32 @@ function message(node,text="") {
   node.hidden=!text;
   node.textContent=text;
 }
+function route() {
+  const tcp=suite.cases.some(c=>c.transport==="tcp");
+  const custom=tcp || suite.cases.length>10;
+  $("scope").href="https://fuyazhou.github.io/engineering-desk/?plan="+(custom?"custom":"suite");
+  $("scope").textContent=custom?"Plan a review ↗":"Scope an RTU suite ↗";
+}
+function noteForTeam() {
+  // Never interpolate frame contents, IDs, labels, error strings or other input text.
+  const n=report.suite.cases.filter(c=>c.transport==="tcp").length;
+  const beforeValue=report.results.filter(r=>!r.pass && r.value===undefined).length;
+  return [
+    "Modbus Proof | Offline read checks",
+    "RTU cases: "+(report.results.length-n),
+    "TCP cases: "+n,
+    "Passed: "+report.passed,
+    "Failed before a usable value: "+beforeValue,
+    "Outside tolerance: "+(report.failed-beforeValue),
+    "",
+    "Stored exchanges only. No hardware verification.",
+    "Confirm capture pairing, device revision and expected values before sign-off."
+  ].join("\n");
+}
 function invalidate() {
+  route();
+  $("note").disabled=true;
+  $("preview").textContent="Run the suite to refresh the note.";
   report=null;
   $("next").hidden=true;
   message($("error"));
@@ -157,6 +182,8 @@ function run() {
     $("score").textContent=report.passed+" passed   /   "+report.failed+" failed";
     for (const id of ["save","report","print"]) $(id).disabled=false;
     buildPaper();
+    $("preview").textContent=noteForTeam();
+    $("note").disabled=false;
   } catch(e) { message($("error"),e.message); }
   draw();
 }
@@ -197,14 +224,20 @@ $("remove").onclick=()=>{
   invalidate(); draw();
 };
 function save(data,name) {
-  const link=document.createElement("a");
   let blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
   if (name==="suite" && blob.size>Proof.limit) blob=new Blob([JSON.stringify(data)],{type:"application/json"});
+  download(blob,name+".json");
+}
+function download(blob,name) {
+  const link=document.createElement("a");
   link.href=URL.createObjectURL(blob);
-  link.download=name+".json";
+  link.download=name;
   link.click();
   setTimeout(()=>URL.revokeObjectURL(link.href),1000);
 }
+$("note").onclick=()=>{
+  if (report) download(new Blob([noteForTeam()+"\n"],{type:"text/plain;charset=utf-8"}),"read-checks.txt");
+};
 $("save").onclick=()=>save(report.suite,"suite");
 $("report").onclick=()=>save(report,"report");
 function buildPaper() {

@@ -11,7 +11,7 @@
 </head><body>
 <header><div class="wrap row">
 <a class="brand" href="https://fuyazhou.github.io/one-person-company-lab/"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#c0f697"/><path d="M4 17h6l3-8 5 15 3-9h7" stroke="#0b2132" stroke-width="2.5" stroke-linejoin="round"/></svg>Register Bench</a>
-<nav><a href="https://fuyazhou.github.io/modbus-atlas/">Device Atlas</a><a href="https://fuyazhou.github.io/integration-examples/">Examples</a><a href="https://fuyazhou.github.io/engineering-desk/?plan=suite">Scope a suite ↗</a></nav>
+<nav><a href="https://fuyazhou.github.io/modbus-atlas/">Device Atlas</a><a href="https://fuyazhou.github.io/integration-examples/">Examples</a><a id="scope" href="https://fuyazhou.github.io/engineering-desk/">Plan a review ↗</a></nav>
 </div></header>
 <main class="wrap">
 <div class="row heading"><div><h1>Modbus Proof</h1><p>Verify saved RTU and TCP reads against your register map.</p></div>
@@ -31,6 +31,11 @@
 <div class="exports">
 <label>Suite name<input id="suiteName" maxlength="200" autocomplete="off"></label>
 <div class="row"><button id="save">Save suite</button><button id="report">Report JSON</button><button id="print">Print / PDF</button></div>
+<details class="handoff"><summary>Share counts without frames</summary>
+<p>Full reports include your data. Preview the shorter note below before sharing it with your team.</p>
+<pre id="preview"></pre>
+<button id="note" disabled>Save note · TXT</button>
+</details>
 </div>
 </aside>
 <section class="editor">

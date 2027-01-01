@@ -11,6 +11,8 @@ Open [docs/index.html](docs/index.html) locally in a modern browser, or serve th
 3. Run the suite. Look for the first failing case or jump between failures. Edits invalidate results until the next run. Fix invalid inputs before export.
 4. **Save suite** produces a rerunnable input. **Report JSON** includes the suite and individual findings. **Print / PDF** produces the complete engineering report, including the frames. Changes live in memory only.
 
+For an initial support discussion, expand **Share counts without frames**. The optional text note includes only aggregate case counts and fixed guidance. It omits suite names, case IDs, values, addresses and raw frames. Review the preview before sending it anywhere. The full JSON and print exports still include raw inputs. TCP, mixed and larger suites link to individual scoping. The standard RTU review covers a single model and configuration with up to ten points.
+
 ### Reproduce a TCP mismatch
 
 [Open the TCP example](https://fuyazhou.github.io/modbus-proof/?demo=tcp) or select **TCP example**. The voltage reply belongs to transaction 41 and the request to 42. Matching value bytes are insufficient. The frequency case contains the correct response for the same block. Copy that complete reply into the voltage case and run again. On actual jobs, preserve the originals and find the correct request and response from the same connection. Never rewrite a transaction identifier to obtain a pass.

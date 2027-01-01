@@ -101,3 +101,7 @@ pre{white-space:pre-wrap}h1{font-size:19pt}h2{font-size:14pt}h3{margin-bottom:5p
 #again{margin-top:16px;width:100%;background:var(--ink);color:var(--lime)}
 #again:hover{background:#184561}
 #request{min-height:42px}
+
+.handoff{padding:14px 0 0}
+.handoff summary{font-size:13px;color:var(--teal)}
+#preview{white-space:pre-wrap;font:13px/1.5 var(--mono);background:#f4f7f6;padding:10px}

@@ -15,6 +15,7 @@ try {
     await page.goto(new URL("../docs/index.html",import.meta.url).href);
     const score=()=>page.textContent("#score");
     assert.match(await score(),/2 passed.*1 failed/);
+    assert.match(await page.getAttribute("#scope","href"),/plan=suite$/);
     await page.screenshot({path:"qa-local/"+width+".png",fullPage:true});
     const fit=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await fit();
@@ -51,8 +52,17 @@ try {
     await page.fill("#json",JSON.stringify(suite));
     await page.click("#load");
     assert.equal(await page.locator("img").count(),0);
+    await page.click(".handoff summary");
+    const note=page.waitForEvent("download");
+    await page.click("#note");
+    const text=readFileSync(await (await note).path(),"utf8");
+    assert.equal(text,(await page.textContent("#preview"))+"\n");
+    assert.match(text,/RTU cases: 3/);
+    assert.doesNotMatch(text,/img|Synthetic meter|HZ|Panel temperature|Reply|00 00/);
+    await page.click(".handoff summary");
     assert.match(await page.innerText("#cases"),/img/);
     await page.fill("#invalid","00004248");
+    assert(await page.isDisabled("#note"));
     await page.click("#run");
     assert.match(await page.innerText("#finding"),/Reserved wire/);
     await fit();
@@ -91,6 +101,8 @@ try {
     assert.match(await score(),/1 passed.*1 failed/);
     assert.match(await page.innerText("#finding"),/transaction ID.*41.*42/);
     assert.equal(await page.inputValue("#transport"),"tcp");
+    assert.match(await page.getAttribute("#scope","href"),/plan=custom$/);
+    assert.match(await page.textContent("#preview"),/Failed before a usable value: 1/);
     await fit();
     await page.screenshot({path:"qa-local/tcp-"+width+".png",fullPage:true});
     await page.getByText("Line frequency",{exact:true}).click();
@@ -102,6 +114,7 @@ try {
     assert.match(await score(),/2 passed.*0 failed/);
     assert.match(await page.innerText("#finding"),/230.5 V/);
     await page.selectOption("#transport","rtu");
+    assert.match(await page.getAttribute("#scope","href"),/plan=custom$/);
     assert(await page.isDisabled("#save"));
     await page.click("#run");
     assert.match(await score(),/1 passed.*1 failed/);
