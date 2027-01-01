@@ -2,6 +2,10 @@
 
 Run regression checks on stored Modbus RTU and TCP reads in a browser or from a command line. Both entry points use [docs/core.js](docs/core.js). No dependencies are required at runtime. No serial ports, sockets, analytics or accounts are used. Use only synthetic or authorized, sanitized data. Treat downloaded suites and reports as sensitive if they contain real frames.
 
+## Compare decoder versions
+
+[Open the two-run comparison](https://fuyazhou.github.io/modbus-proof/revisions.html). The synthetic reader update recovers a −12.3 °C reading while preserving the 21.7 °C control. Swap runs to reproduce the regression. For your own checks, open one verified suite and both observation files. [Run the CLI in CI](REVISIONS.md) or print the full comparison from the browser.
+
 ## One PZEM AC read, six checks
 
 [Open the block checker](https://fuyazhou.github.io/modbus-proof/?demo=pzem). The initial six passes come from a synthetic exchange. For your own test, enter the RTU unit ID, one saved FC04 pair including both CRCs, and six separately recorded expectations. Use ten registers starting at zero. Confirm replacement to build a new suite. You can save it and run it again with the CLI. Each case now has its own copy of the frames. Changing one case in the editor leaves the other five untouched.

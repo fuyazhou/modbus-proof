@@ -1,0 +1,45 @@
+main{padding-bottom:40px}
+@media(min-width:701px){.inputs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.inputs h2{font-size:17px}
+.inputs .file{margin:8px 0;color:var(--ink);font-size:15px;font-weight:600}
+.inputs .plain{font-size:13px;margin-left:6px}
+.inputs .picker{margin:4px 0}
+#mode{color:var(--teal)}
+#lesson{margin-top:18px;overflow-wrap:anywhere}
+#export{background:#c0f697;border-color:#c0f697}
+#export:hover{background:#d8ffb7}
+tr[data-change=RECOVERED]{background:#ecf9ee}
+tr[data-change=REGRESSED],tr[data-change=STILL_FAILING]{background:#fff0e6}
+tr[data-change=UNRESOLVED]{background:#fff7db}
+tr[data-change=REGRESSED] td:last-child strong,tr[data-change=STILL_FAILING] td:last-child strong{color:#912f07}
+tr[data-change=UNRESOLVED] td:last-child strong{color:#704a00}
+td:last-child{font-size:13px}
+td:first-child small{font-family:ui-monospace,monospace}
+#guide,.limit,#ask{margin-top:16px}
+.limit,#ask{font-size:14px;color:var(--dim)}
+@media screen{.hideWithin tr[data-change=WITHIN]{display:none}}
+@media(max-width:700px){
+ .caption label{white-space:normal}
+ .inputs section{padding:12px 16px}
+ .inputs .file{margin:3px 0}
+ .inputs .picker{font-size:13px;padding:7px}
+ .score button{font-size:13px;padding:7px 10px}
+}
+@media print{
+ @page{margin:14mm}
+ #fingerprint summary,nav,button,.picker,#ask,#guide,.caption,#empty,.hero p{display:none!important}
+ header,body,.score,.score h2,header a,#counts,#status{color:#111!important;background:white}
+ header .bar{min-height:0}
+ .inputs{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .inputs section,.score{padding:8px}
+ .inputs h2,.inputs .file{font-size:12px}
+ .hero{margin:8px 0}
+ h1{font-size:22px}
+ .scroll{overflow:visible;max-height:none;margin-top:12px}
+ table,tbody,tr{display:revert}
+ thead{position:static;clip-path:none;width:auto;height:auto}
+ th,td{display:table-cell;position:static;font-size:10px;padding:7px}
+ tr{break-inside:avoid}
+ td:before{display:none}
+ td small,td:last-child{font-size:10px}
+}

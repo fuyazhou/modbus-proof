@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Compare decoder versions · Modbus Proof</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="observations.css"><link rel="stylesheet" href="revisions.css">
+<script defer src="decimal.js"></script><script defer src="core.js"></script>
+<script defer src="observations.js"></script><script defer src="revisions.js"></script>
+<script defer src="revision-example.js"></script><script defer src="revision-panel.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+<a class="brand" href="index.html"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#c0f697"/><path d="M4 17h6l3-8 5 15 3-9h7" stroke="#0b2132" stroke-width="2.5" stroke-linejoin="round"/></svg>Modbus Proof</a>
+<nav><a href="observations.html">Single run</a><a href="#guide">File guide</a></nav>
+</div></header>
+<main class="wrap">
+<div class="hero">
+<h1>Compare decoder versions</h1>
+<p>Check two runs against the same reference readings. All files stay in this tab.</p>
+</div>
+<noscript>Enable JavaScript to compare runs.</noscript>
+<div class="examples"><strong id="mode">Synthetic example</strong>
+<div class="row"><button class="plain" id="example">Load example</button><button id="clear">Clear files</button></div></div>
+<div class="inputs">
+<section><h2><span>01</span>Reference</h2><div class="file" id="suiteLabel"></div>
+<label class="picker">Open suite<input type="file" id="suiteFile" accept=".json,application/json"></label>
+<button id="saveSuite" class="plain" hidden>Save JSON ↓</button></section>
+<section><h2><span>02</span>Before</h2><div class="file" id="beforeLabel"></div>
+<label class="picker">Open before<input type="file" id="beforeFile" accept=".json,application/json"></label>
+<button id="saveBefore" class="plain" hidden>Save JSON ↓</button></section>
+<section><h2><span>03</span>After</h2><div class="file" id="afterLabel"></div>
+<label class="picker">Open after<input type="file" id="afterFile" accept=".json,application/json"></label>
+<button id="saveAfter" class="plain" hidden>Save JSON ↓</button></section>
+</div>
+<div class="bar score" role="status"><div><h2 id="status">Waiting for files</h2><p id="counts"></p></div>
+<div class="row"><button id="reverse" disabled>Swap runs ⇄</button><button id="export" disabled>Save report ↓</button></div></div>
+<p id="error" role="alert" hidden></p>
+<section id="results" hidden>
+<p id="lesson"></p>
+<div class="bar caption"><span id="summary"></span><label><input type="checkbox" id="issuesOnly"> Hide readings within tolerance in both runs</label></div>
+<div class="scroll" role="region" aria-label="Changes" tabindex="0">
+<table><thead><tr><th>Point / ID</th><th>Reference</th><th>Before</th><th>After</th><th>Change</th></tr></thead><tbody id="rows"></tbody></table>
+<p id="empty" hidden>All readings are within tolerance in both runs.</p>
+</div>
+<div class="bar caption"><span>JSON and print include every case, file identifiers and run labels. Check filenames and disable print headers before sharing.</span><button class="plain" id="print">Print report</button></div>
+<details id="fingerprint"><summary>Verify file fingerprints · SHA-256</summary><div id="hashes"></div></details>
+</section>
+<details id="guide" open><summary>How to check your own runs</summary>
+<ol>
+<li>Start with a verified Modbus Proof v1 suite. Use <a href="observations.html">Single run</a> to download its blank readings template. Keep the reference file unchanged.</li>
+<li>Run both versions of your decoder independently. Fill in the two templates with distinct run names, case IDs, actual values and units. Choose the three JSON files above, each up to 4 MiB. Selecting your first file replaces the example.</li>
+<li>PASS means the after run meets the supplied positive checks with complete evidence. FAIL means an after reading is outside tolerance or has the wrong unit. Warnings, missing values, extra IDs or blocked references take priority and produce HOLD. Invalid files cannot generate a report.</li>
+</ol></details>
+<p class="limit">This comparison covers supplied readings only. It cannot verify that a decoder ran, that it rejected faulty replies or that a device is ready for deployment.</p>
+<p id="ask"><a href="https://fuyazhou.github.io/one-person-company-lab/review/#desk-custom" rel="noreferrer">Discuss a decoding discrepancy ↗</a> · No files are transferred.</p>
+</main>
+</body></html>

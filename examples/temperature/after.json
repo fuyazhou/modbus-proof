@@ -1,0 +1,17 @@
+{
+  "schema": "modbus-observations/1",
+  "suiteSha256": "b2a8bc9bb34b35c6efc2419c8c17f4f18217c196c8284823fbeebea701e09330",
+  "run": "Signed reader",
+  "readings": [
+    {
+      "id": "cold",
+      "unit": "°C",
+      "value": -12.3
+    },
+    {
+      "id": "warm",
+      "unit": "°C",
+      "value": 21.7
+    }
+  ]
+}

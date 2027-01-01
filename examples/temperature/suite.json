@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "name": "Synthetic RTU temperature",
+  "cases": [
+    {
+      "id": "cold",
+      "name": "Temperature",
+      "transport": "rtu",
+      "unitId": 1,
+      "fc": 4,
+      "start": 0,
+      "count": 1,
+      "address": 0,
+      "type": "int16",
+      "order": "AB",
+      "scale": 0.1,
+      "unit": "°C",
+      "expected": -12.3,
+      "tolerance": 0,
+      "request": "01 04 00 00 00 01 31 CA",
+      "reply": "01 04 02 FF 85 39 63"
+    },
+    {
+      "id": "warm",
+      "name": "Temperature",
+      "transport": "rtu",
+      "unitId": 1,
+      "fc": 4,
+      "start": 0,
+      "count": 1,
+      "address": 0,
+      "type": "int16",
+      "order": "AB",
+      "scale": 0.1,
+      "unit": "°C",
+      "expected": 21.7,
+      "tolerance": 0,
+      "request": "01 04 00 00 00 01 31 CA",
+      "reply": "01 04 02 00 D9 78 AA"
+    }
+  ]
+}
