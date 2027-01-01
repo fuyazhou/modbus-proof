@@ -120,6 +120,18 @@ try {
     assert.equal(captured.status,0);
     assert.deepEqual(rendered,JSON.parse(captured.stdout));
     await fit();
+    // A typical scaled integer has a long binary64 decimal expansion.
+    await page.locator("#cases button").nth(3).click();
+    await page.fill("#reply","000200000009010406436680006E17");
+    await page.fill("#expected","59.98");
+    await page.fill("#tolerance","0.0000036");
+    await page.click("#run");
+    assert.equal(await page.innerText("#finding strong"),"≈ 59.98 Hz");
+    assert.equal(await page.getAttribute("#finding strong","title"),"Unrounded result: 59.980000000000004 Hz");
+    await page.fill("#tolerance","0");
+    await page.click("#run");
+    assert.equal(await page.innerText("#finding strong"),"59.980000000000004 Hz");
+    assert.match(await page.innerText("#finding"),/Fail/);
     page.once("dialog",d=>d.accept());
     await page.click("#sample");
     assert.match(await score(),/2 passed.*1 failed/);

@@ -123,7 +123,12 @@ function select(i) {
   box.replaceChildren(el("b",r.pass?"Pass":"Fail"),el("span","Expected "+c.expected+" ± "+c.tolerance+" "+c.unit));
   if (c.transport==="tcp" && r.transactionId!==undefined) box.append(el("code","TCP · Transaction "+r.transactionId));
   if (r.value!==undefined) {
-    box.append(el("strong",r.value+" "+c.unit),el("code",r.wire+" → "+r.canonical+" · Raw "+r.raw+" × "+c.scale));
+    // Keep failed and zero-tolerance readings exact. Rounding is display-only.
+    const compact=Number(r.value.toPrecision(12));
+    const shortened=r.pass && compact!==r.value && Math.abs(r.value-compact)<c.tolerance/10;
+    const reading=el("strong",(shortened?"≈ "+compact:r.value)+" "+c.unit);
+    if (shortened) reading.title="Unrounded result: "+r.value+" "+c.unit;
+    box.append(reading,el("code",r.wire+" → "+r.canonical+" · Raw "+r.raw+" × "+c.scale));
   }
   for (const msg of r.errors) box.append(el("p",msg));
 }
