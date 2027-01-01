@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'; frame-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Modbus Proof · Register Bench</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="proof.css">
+<script defer src="core.js"></script><script defer src="app.js"></script>
+</head><body>
+<header><div class="wrap row">
+<a class="brand" href="https://fuyazhou.github.io/one-person-company-lab/"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#c0f697"/><path d="M4 17h6l3-8 5 15 3-9h7" stroke="#0b2132" stroke-width="2.5" stroke-linejoin="round"/></svg>Register Bench</a>
+<nav><a href="https://fuyazhou.github.io/modbus-atlas/">Device Atlas</a><a href="https://fuyazhou.github.io/integration-examples/">Examples</a><a href="https://fuyazhou.github.io/engineering-desk/?plan=suite">Scope a suite ↗</a></nav>
+</div></header>
+<main class="wrap">
+<div class="row heading"><div><h1>Modbus Proof</h1><p>Check stored RTU reads against your register map and expected values.</p></div>
+<div class="actions"><button id="sample">Reset demo</button><button id="import">Import JSON</button><button id="run">▶ &nbsp; Run suite</button></div></div>
+<noscript>Enable JavaScript to run checks locally.</noscript>
+<p id="error" role="alert" hidden></p>
+<div class="bench">
+<aside>
+<div class="summary">
+<div class="row"><small>SUITE RESULTS</small><small>FC03 / FC04</small></div>
+<h2 id="title"></h2>
+<div id="score" role="status"></div>
+</div>
+<div class="row sub"><b>Test cases</b><button id="copy">+ Duplicate</button></div>
+<button id="next" hidden>Next failed case ↓</button>
+<div id="cases" role="group" aria-label="Select a case"></div>
+<div class="exports">
+<label>Suite name<input id="suiteName" maxlength="200" autocomplete="off"></label>
+<div class="row"><button id="save">Save suite</button><button id="report">Report JSON</button><button id="print">Print / PDF</button></div>
+</div>
+</aside>
+<section class="editor">
+<div class="row"><small id="position"></small><button id="remove">Remove case</button></div>
+<div id="finding" aria-live="polite"></div>
+<div id="hint">Demo challenge · The reply sends the low word first. Change byte order to CDAB and run the suite.</div>
+<div id="inputs"></div>
+<p class="note">Use zero-based PDU addresses. The point must fit inside the requested block. Use complete hex frames including CRC. Leave reserved hex blank if unused.</p>
+<button id="again">Run suite ↑</button>
+</section>
+</div>
+<details><summary>Suite format and limits</summary>
+<p>Save the demo suite for a JSON template. Use version 1, a suite name and 1–1,000 cases with unique IDs. Only reserved hex is optional. Enter full wire patterns separated by commas, such as FFFF,FFFE. Each case tests one numeric point in a read of 1–125 registers. Unit IDs range from 1 to 247. The limit is 4 MiB per suite.</p>
+<p>Letters denote wire order with A as the most significant byte. The decoded number times scale must match the expected value within the absolute tolerance. A CRC error, exception or wrong read range blocks decoding. Confirm vendor byte order and scale independently.</p>
+<p>Run the same checks in CI with <code>node cli.mjs suite.json --json</code>. See the <a href="https://github.com/fuyazhou/modbus-proof">source and CLI guide</a>.</p></details>
+<footer><b>Local processing only</b> · Use synthetic or authorized, sanitized frames. No hardware connection or upload. Save your suite before leaving this page. A pass applies only to the supplied examples.</footer>
+</main>
+<article id="paper"></article>
+<dialog id="dialog" aria-labelledby="dialogTitle">
+<h2 id="dialogTitle">Import a suite</h2>
+<p>Choose a UTF-8 JSON file or paste the entire suite below. Loading replaces the current cases.</p>
+<input id="file" type="file" accept=".json,application/json" aria-label="Select a JSON file">
+<textarea id="json" rows="10" spellcheck="false" aria-label="Suite JSON" placeholder="Paste suite JSON here"></textarea>
+<p id="bad" role="alert" hidden></p>
+<div class="actions"><button id="cancel">Cancel</button><button id="load">Load &amp; run</button></div>
+</dialog>
+</body></html>

@@ -1,0 +1,207 @@
+"use strict";
+const $ = id=>document.getElementById(id);
+const el = (tag,text)=> {
+  const node=document.createElement(tag);
+  node.textContent=text;
+  return node;
+};
+const demo = {
+  version:1,name:"Synthetic meter checks",
+  cases:[
+    {id:"HZ",name:"Line frequency",unitId:4,fc:4,start:10,count:2,address:10,type:"float32",order:"ABCD",scale:1,unit:"Hz",expected:50,tolerance:0.01,request:"04 04 00 0A 00 02 51 9C",reply:"04 04 04 00 00 42 48 9E 12"},
+    {id:"V1",name:"Phase voltage",unitId:1,fc:4,start:0,count:2,address:0,type:"float32",order:"ABCD",scale:1,unit:"V",expected:230.5,tolerance:0.1,request:"01 04 00 00 00 02 71 CB",reply:"01 04 04 43 66 80 00 6F DF"},
+    {id:"TEMP",name:"Panel temperature",unitId:7,fc:3,start:20,count:1,address:20,type:"int16",order:"AB",scale:0.1,unit:"°C",expected:-11.8,tolerance:0.05,request:"07 03 00 14 00 01 C4 68",reply:"07 03 02 FF 8A F0 13"}
+  ]
+};
+const numberKeys = "unitId fc start count address scale expected tolerance".split(" ");
+const controls = [
+  ["id","Case ID",1],["name","Point name",3],
+  ["unitId","Unit ID"],["fc","Function",1,[3,4]],["start","Block start"],["count","Registers"],
+  ["address","Point address"],["type","Data type",1,["float32","uint32","int32","uint16","int16"]],["order","Byte order",1,["ABCD","CDAB","BADC","DCBA","AB","BA"]],["scale","Scale"],
+  ["unit","Unit"],["expected","Expected"],["tolerance","± Tolerance"],["invalid","Reserved hex"],
+  ["request","Request · hex",4],["reply","Reply · hex",4]
+];
+let suite,index,report,challenge;
+function message(node,text="") {
+  node.hidden=!text;
+  node.textContent=text;
+}
+function invalidate() {
+  report=null;
+  $("next").hidden=true;
+  message($("error"));
+  $("paper").textContent="Run the suite before printing.";
+  $("score").textContent="Pending · Run suite to refresh";
+  $("finding").textContent="Edited · Run the suite to check your changes.";
+  $("finding").className="";
+  $("hint").hidden=true;
+  for (const id of ["save","report","print"]) $(id).disabled=true;
+  for (const badge of document.querySelectorAll("#cases small")) {
+    badge.className="";
+    badge.textContent="PENDING";
+  }
+}
+function readNumber(key,s) {
+  if (!Proof.integerToken(key,s)) return null;
+  return /^-?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(s) && !(Number(s)===0 && /[1-9]/.test(s.split(/e/i)[0])) ? Number(s) : null;
+}
+for (const [key,name,span=1,options] of controls) {
+  const label=el("label",name);
+  const control=document.createElement(options?"select":["request","reply"].includes(key)?"textarea":"input");
+  if (options) for (const value of options) control.add(new Option(key==="fc"?"FC0"+value:value,value));
+  control.id=key;
+  if (key==="request") control.rows=1;
+  control.spellcheck=false;
+  control.autocomplete="off";
+  label.className="span"+span;
+  label.append(control);
+  $("inputs").append(label);
+  control.oninput=()=>{
+    const c=suite.cases[index];
+    c[key]=numberKeys.includes(key)?readNumber(key,control.value):control.value;
+    if (key==="invalid") {
+      if (control.value.trim()) c.invalid=control.value.trim().split(/[ ,]+/);
+      else delete c.invalid;
+    }
+    if (key==="type" && control.value.endsWith("16")!==($("order").value.length===2))
+      c.order=$("order").value=control.value.endsWith("16")?"AB":"ABCD";
+    invalidate();
+    $("cases").children[index].firstChild.textContent=c.name||"Unnamed";
+  };
+}
+$("suiteName").oninput=()=>{
+  suite.name=$("title").textContent=$("suiteName").value;
+  invalidate();
+};
+function select(i) {
+  index=i;
+  const c=suite.cases[i],r=report?.results[i];
+  for (const [key] of controls) $(key).value=c[key]??"";
+  $("position").textContent="CASE "+(i+1)+" / "+suite.cases.length;
+  Array.from($("cases").children).forEach((b,j)=>b.setAttribute("aria-pressed",i===j));
+  $("remove").disabled=suite.cases.length===1;
+  $("copy").disabled=suite.cases.length===1000;
+  const box=$("finding");
+  $("hint").hidden=!(challenge && c.id==="HZ" && r && !r.pass && c.reply===demo.cases[0].reply && c.order==="ABCD");
+  if (!r) return;
+  box.className=r.pass?"pass":"fail";
+  box.replaceChildren(el("b",r.pass?"Pass":"Fail"),el("span","Expected "+c.expected+" ± "+c.tolerance+" "+c.unit));
+  if (r.value!==undefined) {
+    box.append(el("strong",r.value+" "+c.unit),el("code",r.wire+" → "+r.canonical+" · Raw "+r.raw+" × "+c.scale));
+  }
+  for (const msg of r.errors) box.append(el("p",msg));
+}
+function draw() {
+  $("title").textContent=$("suiteName").value=suite.name;
+  $("cases").replaceChildren();
+  suite.cases.forEach((c,i)=>{
+    const btn=el("button",""),r=report?.results[i];
+    const badge=el("small",r?r.pass?"PASS":"FAIL":"PENDING");
+    badge.className=r?r.pass?"pass":"fail":"";
+    btn.append(el("b",c.name||"Unnamed"),badge);
+    btn.onclick=()=>select(i);
+    $("cases").append(btn);
+  });
+  select(index);
+  const list=$("cases"), active=list.children[index];
+  const dy=active.getBoundingClientRect().top-list.getBoundingClientRect().top;
+  if (dy<0 || dy+active.offsetHeight>list.clientHeight) list.scrollTop+=dy;
+}
+function run() {
+  invalidate();
+  try {
+    const json=JSON.stringify(suite);
+    report=Proof.run(Proof.parse(json));
+    $("next").hidden=!report.failed;
+    $("score").textContent=report.passed+" passed   /   "+report.failed+" failed";
+    for (const id of ["save","report","print"]) $(id).disabled=false;
+    buildPaper();
+  } catch(e) { message($("error"),e.message); }
+  draw();
+}
+function openSuite(data,isDemo=false) {
+  suite=structuredClone(data);
+  challenge=isDemo;
+  index=0;
+  run();
+}
+$("run").onclick=run;
+$("again").onclick=()=>{
+  run();
+  (report?$("score"):$("error")).scrollIntoView({block:"center"});
+};
+$("next").onclick=()=>{
+  for (let step=1;step<=suite.cases.length;step++) {
+    const i=(index+step)%suite.cases.length;
+    if (!report.results[i].pass) {
+      select(i);
+      $("cases").children[i].focus();
+      return;
+    }
+  }
+};
+$("sample").onclick=()=>{if(confirm("Replace the current suite with the synthetic demo?")) openSuite(demo,true);};
+$("copy").onclick=()=>{
+  const copy={...suite.cases[index]};
+  let i=suite.cases.length+1;
+  do { copy.id="case-"+i++; } while(suite.cases.some(c=>c.id===copy.id));
+  suite.cases.splice(++index,0,copy);
+  invalidate(); draw(); $("name").focus();
+};
+$("remove").onclick=()=>{
+  if (!confirm("Remove this case from the suite?")) return;
+  suite.cases.splice(index,1);
+  index=Math.min(index,suite.cases.length-1);
+  invalidate(); draw();
+};
+function save(data,name) {
+  const link=document.createElement("a");
+  let blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  if (name==="suite" && blob.size>Proof.limit) blob=new Blob([JSON.stringify(data)],{type:"application/json"});
+  link.href=URL.createObjectURL(blob);
+  link.download=name+".json";
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+}
+$("save").onclick=()=>save(report.suite,"suite");
+$("report").onclick=()=>save(report,"report");
+function buildPaper() {
+  const paper=$("paper");
+  paper.replaceChildren(el("h1","Register Bench · "+report.engine),el("h2",suite.name+" · "+$("score").textContent),
+    el("p",new Date().toISOString()+" · Stored RTU reads only. No hardware verification. Point addresses are zero-based."));
+  suite.cases.forEach((c,i)=>{
+    const r=report.results[i],block=el("section","");
+    block.append(el("h3",(r.pass?"PASS":"FAIL")+" · "+c.id+" · "+c.name),
+      el("p","Unit "+c.unitId+" · FC0"+c.fc+" · Block "+c.start+" + "+c.count+" registers · Point "+c.address+" · "+c.type+" / "+c.order+" × "+c.scale),
+      el("p","Reserved wire hex "+(c.invalid?.join(", ")||"—")),
+      el("p","Expected "+c.expected+" ± "+c.tolerance+" "+c.unit+" · Observed "+(r.value??"unavailable")+" · Absolute error "+(r.delta??"—")),
+      el("pre","TX "+c.request+"\nRX "+c.reply+(r.wire?"\nWire "+r.wire+" → "+r.canonical+" · Raw "+(r.raw??"—"):"")),
+      el("b",r.errors.join(" ")));
+    paper.append(block);
+  });
+}
+$("print").onclick=()=>window.print();
+$("import").onclick=()=>{
+  $("file").value=$("json").value="";
+  message($("bad"));
+  $("dialog").showModal();
+};
+$("cancel").onclick=()=>$("dialog").close();
+$("file").onchange=async()=>{
+  const file=$("file").files[0];
+  if (!file) return;
+  $("json").value="";
+  message($("bad"));
+  try {
+    if (file.size>Proof.limit) throw Error("Suite exceeds 4 MiB.");
+    $("json").value=new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer());
+  } catch(e) { message($("bad"),e.message); }
+};
+$("load").onclick=()=>{
+  try {
+    const data=Proof.parse($("json").value);
+    openSuite(data);
+    $("dialog").close();
+  } catch(e) { message($("bad"),e.message); }
+};
+openSuite(demo,true);
