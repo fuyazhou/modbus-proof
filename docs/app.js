@@ -50,12 +50,19 @@ function noteForTeam() {
     "RTU cases: "+(report.results.length-n),
     "TCP cases: "+n,
     "Passed: "+report.passed,
+    "Review warnings: "+report.results.filter(r=>r.warning).length,
     "Failed before a usable value: "+beforeValue,
     "Outside tolerance: "+(report.failed-beforeValue),
     "",
     "Stored exchanges only. No hardware verification.",
     "Confirm capture pairing, device revision and expected values before sign-off."
   ].join("\n");
+}
+function markEdited() {
+  if (suite.name===manualSuite.name) {
+    suite.name="Edited manual examples · Verify against source";
+    $("title").textContent=$("suiteName").value=suite.name;
+  }
 }
 function invalidate() {
   route();
@@ -76,7 +83,7 @@ function invalidate() {
   }
 }
 function readNumber(key,s) {
-  if (!Proof.integerToken(key,s)) return null;
+  if (!DecimalProof.representable(s) || !Proof.integerToken(key,s)) return null;
   return /^-?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(s) && !(Number(s)===0 && /[1-9]/.test(s.split(/e/i)[0])) ? Number(s) : null;
 }
 for (const [key,name,span=1,options] of controls) {
@@ -92,6 +99,7 @@ for (const [key,name,span=1,options] of controls) {
   $("inputs").append(label);
   control.oninput=()=>{
     const c=suite.cases[index];
+    markEdited();
     c[key]=numberKeys.includes(key)?readNumber(key,control.value):control.value;
     if (key==="transport") {
       if (control.value==="rtu") delete c.transport;
@@ -150,11 +158,17 @@ function select(i) {
   if (r.value!==undefined) {
     // Keep failed and zero-tolerance readings exact. Rounding is display-only.
     const compact=Number(r.value.toPrecision(12));
-    const shortened=r.pass && compact!==r.value && Math.abs(r.value-compact)<c.tolerance/10;
-    const reading=el("strong",(shortened?"≈ "+compact:r.value)+" "+c.unit);
+    const shortened=!r.exactValue && r.pass && compact!==r.value && Math.abs(r.value-compact)<c.tolerance/10;
+    const reading=el("strong",(shortened?"≈ "+compact:r.exactValue??r.value)+" "+c.unit);
     if (shortened) reading.title="Unrounded result: "+r.value+" "+c.unit;
     box.append(reading,el("code",r.wire+" → "+r.canonical+" · Raw "+r.raw+" × "+c.scale));
   }
+  if (r.warning) {
+    const note=el("p","Review · "+r.warning);
+    note.className="review";
+    box.append(note);
+  }
+  if (r.exactDelta) box.append(el("code","Absolute error "+r.exactDelta));
   for (const msg of r.errors) box.append(el("p",msg));
 }
 function draw() {
@@ -164,6 +178,7 @@ function draw() {
     const btn=el("button",""),r=report?.results[i];
     const badge=el("small",r?r.pass?"PASS":"FAIL":"PENDING");
     badge.className=r?r.pass?"pass":"fail":"";
+    if (r?.warning && r.pass) { badge.textContent="REVIEW"; badge.className="review"; }
     btn.append(el("b",c.name||"Unnamed"),badge);
     btn.onclick=()=>select(i);
     $("cases").append(btn);
@@ -179,7 +194,8 @@ function run() {
     const json=JSON.stringify(suite);
     report=Proof.run(Proof.parse(json));
     $("next").hidden=!report.failed;
-    $("score").textContent=report.passed+" passed   /   "+report.failed+" failed";
+    const warnings=report.results.filter(r=>r.warning).length;
+    $("score").textContent=report.passed+" passed   /   "+report.failed+" failed"+(warnings?" · "+warnings+" to review":"");
     for (const id of ["save","report","print"]) $(id).disabled=false;
     buildPaper();
     $("preview").textContent=noteForTeam();
@@ -208,17 +224,22 @@ $("next").onclick=()=>{
     }
   }
 };
+$("manuals").onclick=()=>{
+  if (confirm("Replace this suite with 10 readings from published examples? Save your work first.")) openSuite(manualSuite);
+};
 $("sample").onclick=()=>{if(confirm("Replace the current suite with the synthetic demo?")) openSuite(demo,true);};
 $("tcpSample").onclick=()=>{if(confirm("Replace the current suite with the synthetic TCP example?")) openSuite(tcpDemo,true);};
 $("copy").onclick=()=>{
   const copy={...suite.cases[index]};
   let i=suite.cases.length+1;
   do { copy.id="case-"+i++; } while(suite.cases.some(c=>c.id===copy.id));
+  markEdited();
   suite.cases.splice(++index,0,copy);
   invalidate(); draw(); $("name").focus();
 };
 $("remove").onclick=()=>{
   if (!confirm("Remove this case from the suite?")) return;
+  markEdited();
   suite.cases.splice(index,1);
   index=Math.min(index,suite.cases.length-1);
   invalidate(); draw();
@@ -249,9 +270,10 @@ function buildPaper() {
     block.append(el("h3",(r.pass?"PASS":"FAIL")+" · "+c.id+" · "+c.name),
       el("p",(c.transport==="tcp"?"TCP · Transaction "+(r.transactionId??"unavailable"):"RTU")+" · Unit "+c.unitId+" · FC0"+c.fc+" · Block "+c.start+" + "+c.count+" registers · Point "+c.address+" · "+c.type+" / "+c.order+" × "+c.scale),
       el("p","Reserved wire hex "+(c.invalid?.join(", ")||"—")),
-      el("p","Expected "+c.expected+" ± "+c.tolerance+" "+c.unit+" · Observed "+(r.value??"unavailable")+" · Absolute error "+(r.delta??"—")),
+      el("p","Expected "+c.expected+" ± "+c.tolerance+" "+c.unit+" · Observed "+(r.exactValue??r.value??"unavailable")+" · Absolute error "+(r.exactDelta??r.delta??"—")),
       el("pre","TX "+c.request+"\nRX "+c.reply+(r.wire?"\nWire "+r.wire+" → "+r.canonical+" · Raw "+(r.raw??"—"):"")),
       el("b",r.errors.join(" ")));
+    if (r.warning) block.append(el("p","Review · "+r.warning));
     paper.append(block);
   });
 }
@@ -292,4 +314,6 @@ $("load").onclick=()=>{
     $("dialog").close();
   } catch(e) { message($("bad"),e.message); }
 };
-openSuite(new URLSearchParams(location.search).get("demo")==="tcp"?tcpDemo:demo,true);
+const initial=new URLSearchParams(location.search).get("demo");
+if (initial==="manuals") openSuite(manualSuite);
+else openSuite(initial==="tcp"?tcpDemo:demo,true);

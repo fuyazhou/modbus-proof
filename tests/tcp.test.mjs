@@ -17,7 +17,7 @@ test("legacy RTU, explicit RTU and TCP coexist in a version 1 suite",()=>{
   delete rtu.transport;
   const input = suite(rtu,{...rtu,id:"rtu",transport:"rtu"},tcp);
   const report = proof.run(proof.parse(JSON.stringify(input)));
-  assert.equal(report.engine,"Modbus Proof 1.1");
+  assert.equal(report.engine,"Modbus Proof 1.2");
   assert.deepEqual(report.suite,input);
   assert.equal(report.passed,3);
   for (const r of report.results.slice(0,2)) assert(!("transactionId" in r));

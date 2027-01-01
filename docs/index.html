@@ -7,7 +7,7 @@
 <title>Modbus Proof · Offline RTU and TCP read checks</title>
 <meta name="description" content="Replay saved Modbus RTU or TCP read pairs. Check CRC, MBAP transaction IDs, addresses, word order and expected values. Runs entirely in your browser.">
 <link rel="icon" href="data:,"><link rel="stylesheet" href="proof.css">
-<script defer src="core.js"></script><script defer src="app.js"></script>
+<script defer src="decimal.js"></script><script defer src="manuals.js"></script><script defer src="core.js"></script><script defer src="app.js"></script>
 </head><body>
 <header><div class="wrap row">
 <a class="brand" href="https://fuyazhou.github.io/one-person-company-lab/"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#c0f697"/><path d="M4 17h6l3-8 5 15 3-9h7" stroke="#0b2132" stroke-width="2.5" stroke-linejoin="round"/></svg>Register Bench</a>
@@ -16,6 +16,18 @@
 <main class="wrap">
 <div class="row heading"><div><h1>Modbus Proof</h1><p>Verify saved RTU and TCP reads against your register map.</p></div>
 <div class="actions"><button id="sample">RTU example</button><button id="tcpSample">TCP example</button><button id="import">Import JSON</button><button id="run">▶ &nbsp; Run suite</button></div></div>
+<section class="reference" aria-label="Worked examples">
+<div class="referenceBar"><button id="manuals">Replay 10 readings from manuals</button>
+<span>Four published RTU exchanges · No field captures</span></div>
+<details id="sourceList"><summary>Sources &amp; test limits</summary>
+<p>These worked examples check decoding against printed numbers. They cannot verify a device, its configuration, or the accuracy of a sensor. The four requests are independent.</p>
+<ul>
+<li><a href="https://wiki.dfrobot.com/sen0601/docs/21001">DFRobot SEN0601 · Protocol §3</a> — signed temperature, moisture and conductivity. Try changing temperature to uint16.</li>
+<li><a href="https://wiki.dfrobot.com/sen0662/docs/25056">DFRobot SEN0662 · PM concentration read</a> — three pairs of input registers. Only the read exchange is reproduced.</li>
+<li><a href="https://files.seeedstudio.com/products/101990667/res/Soil%20Moisture%26Temperature%26EC%20Sensor%20User%20Manual-S-Temp%26VWC%26EC-02.pdf#page=22">Seeed S-Temp&amp;VWC&amp;EC-02 · V1.1 pp. 22–23</a> — temperature and water content use a different scale from SEN0601.</li>
+<li><a href="https://www.eastroneurope.com/images/uploads/products/manuals/SDM320Y_User_Manual_2018_V1.1.pdf#page=43">Eastron SDM320Y · §4.3, printed p. 42</a> — pulse width setting read at offset 12. This is a configuration value.</li>
+</ul><p>Sources checked 1 January 2027. Zero tolerance tests the printed values only. Any edits create your own test, independent of the examples.</p>
+</details></section>
 <noscript>Enable JavaScript to run checks locally.</noscript>
 <p id="error" role="alert" hidden></p>
 <div class="bench">
@@ -43,14 +55,14 @@
 <div id="finding" tabindex="-1" aria-live="polite"></div>
 <div id="hint"></div>
 <div id="inputs"></div>
-<p class="note">Use zero-based PDU addresses. The point must fit inside the requested block. <span id="frameHelp"></span> Leave reserved hex blank if unused.</p>
+<p class="note">Use zero-based PDU addresses. The point must fit inside the requested block. <span id="frameHelp"></span> Paste plain hex or separate every byte as 0x01 0x04. Leave reserved hex blank if unused.</p>
 <button id="again">Run suite ↑</button>
 </section>
 </div>
 <details><summary>Suite format and limits</summary>
 <p>Use one complete request and its matching response per case. For TCP, reassemble the application bytes first. Omit the Ethernet, IP and TCP headers. Keep the seven-byte MBAP header. Do not paste a packet capture or a stream of multiple responses.</p>
 <p>Save the demo suite for a JSON template. Use version 1, a suite name and 1–1,000 cases with unique IDs. Optional case fields are transport (defaults to rtu) and invalid (reserved wire values). Enter full wire patterns separated by commas, such as FFFF,FFFE. Each case tests one numeric point in a read of 1–125 registers. Unit IDs range from 1 to 247 on RTU and 0 to 255 on TCP. This checker requires a matching unit in both messages. The limit is 4 MiB per suite.</p>
-<p>Letters denote wire order with A as the most significant byte. The decoded number times scale must match the expected value within the absolute tolerance. A bad CRC, mismatched TCP transaction ID, exception or wrong range blocks decoding. Confirm vendor byte order and scale independently.</p>
+<p>Letters denote wire order with A as the most significant byte. The decoded number times scale must match the expected value within the absolute tolerance. A bad CRC, mismatched TCP transaction ID, exception or wrong range blocks decoding. Confirm vendor byte order and scale independently. Calculations compare decimal spellings of the decoded number, scale, expected value and tolerance. Float32 readings may need a nonzero tolerance.</p>
 <p><a href="telegraf.json" download>Download a five-point TCP suite</a> from a local Telegraf run against a simulated meter. Import the JSON to replay two block reads. The values are synthetic.</p>
 <p>Run the same checks in CI with <code>node cli.mjs suite.json --json</code>. See the <a href="https://github.com/fuyazhou/modbus-proof">source and CLI guide</a>.</p></details>
 <footer><b>Local processing only</b> · Use synthetic or authorized, sanitized frames. No hardware connection or upload. Save your suite before leaving this page. A pass applies only to the supplied examples.</footer>

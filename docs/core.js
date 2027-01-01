@@ -1,6 +1,7 @@
 "use strict";
 // Classic script so the same code works from file:// and in Node.
 const Proof = (() => {
+  const decimal = typeof module!=="undefined" && module.exports ? require("./decimal.js") : DecimalProof;
   const limit = 4 * 1024 * 1024;
   const fields = "id name unitId fc start count address type order scale unit expected tolerance request reply".split(" ");
   const widths = new Map([["uint16",1],["int16",1],["uint32",2],["int32",2],["float32",2]]);
@@ -16,7 +17,13 @@ const Proof = (() => {
   }
   const frame = bytes => hex([...bytes, ...crc(bytes)]);
   const bytes = s => {
-    if (typeof s !== "string" || s.length > 2048 || !/^\s*(?:[a-f\d]{2}\s*)+$/i.test(s)) return [];
+    if (typeof s !== "string" || s.length > 2048) return [];
+    if (/^\s*0x/i.test(s)) {
+      const parts=s.trim().split(/\s+/);
+      if (!parts.every(token=>/^0x[a-f\d]{2}$/i.test(token))) return [];
+      return parts.map(x=>parseInt(x.slice(2),16));
+    }
+    if (!/^\s*(?:[a-f\d]{2}\s*)+$/i.test(s)) return [];
     return s.match(/[a-f\d]{2}/gi).map(x=>parseInt(x,16));
   };
   const label = s => typeof s === "string" && s.length <= 200 && s.trim() !== "" && !/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/.test(s);
@@ -60,6 +67,9 @@ const Proof = (() => {
   }
   function parse(text) {
     if (new TextEncoder().encode(text).length > limit) throw Error("Suite exceeds 4 MiB.");
+    return validate(parseJSON(text));
+  }
+  function parseJSON(text) {
     // Reject ambiguous duplicate keys, including escaped spellings, before use.
     let suite;
     try { suite = JSON.parse(text); } catch { throw Error("Invalid JSON. Check quotes, commas and brackets."); }
@@ -76,9 +86,10 @@ const Proof = (() => {
       } else if (!token.startsWith('"')) {
         if (!integerToken(field,token)) throw Error(field+" must be an integer.");
         if (Number(token)===0 && /[1-9]/.test(token.split(/[eE]/)[0])) throw Error("Numeric underflow.");
+        if (!decimal.representable(token)) throw Error("Numeric precision loss or overflow. Use a shorter decimal.");
       }
     }
-    return validate(suite);
+    return suite;
   }
   function inspect(c) {
     const errors = [];
@@ -130,7 +141,8 @@ const Proof = (() => {
     const view = new DataView(Uint8Array.from(canonical).buffer);
     const reader = {uint16:"getUint16",int16:"getInt16",uint32:"getUint32",int32:"getInt32",float32:"getFloat32"}[c.type];
     const raw = view[reader](0,false);
-    const value = raw*c.scale;
+    const comparison = Number.isFinite(raw) ? decimal.compare(raw,c.scale,c.expected,c.tolerance) : null;
+    const value = comparison?.value;
     result.wire = hex(data);
     result.canonical = hex(canonical);
     if (c.invalid?.some(x=>x.toUpperCase()===result.wire.replaceAll(" ",""))) errors.push("Reserved wire value. Reading unavailable.");
@@ -138,9 +150,15 @@ const Proof = (() => {
     else {
       result.raw = raw;
       result.value = value;
-      const delta = Math.abs(value-c.expected);
+      const {delta,within,exactValue,exactDelta} = comparison;
       if (Number.isFinite(delta)) result.delta = delta;
-      if (delta>c.tolerance) errors.push("Value outside tolerance. Check the point offset, byte order and scale.");
+      if (exactValue!=null) result.exactValue = exactValue;
+      if (exactDelta!=null) result.exactDelta = exactDelta;
+      if (c.type==="float32" && raw!==0 && Math.abs(raw)<2**-126)
+        result.warning = "Subnormal float32. Verify word order against a known nonzero reference.";
+      else if (raw===0 && data.every(x=>x===0))
+        result.warning = "All data bytes are zero. This sample cannot distinguish byte orders.";
+      if (!within) errors.push("Value outside tolerance. Check the point offset, byte order and scale.");
     }
     result.pass = !errors.length;
     return result;
@@ -148,8 +166,8 @@ const Proof = (() => {
   function run(suite) {
     const results = validate(suite).cases.map(inspect);
     const passed = results.filter(r=>r.pass).length;
-    return {engine:"Modbus Proof 1.1", suite, pass:passed===results.length, passed, failed:results.length-passed, results};
+    return {engine:"Modbus Proof 1.2", suite, pass:passed===results.length, passed, failed:results.length-passed, results};
   }
-  return {limit,parse,run,bytes,frame,word,integerToken};
+  return {limit,parse,parseJSON,run,bytes,frame,word,integerToken};
 })();
 if (typeof module !== "undefined") module.exports = Proof;

@@ -13,6 +13,21 @@ Open [docs/index.html](docs/index.html) locally in a modern browser, or serve th
 
 For an initial support discussion, expand **Share counts without frames**. The optional text note includes only aggregate case counts and fixed guidance. It omits suite names, case IDs, values, addresses and raw frames. Review the preview before sending it anywhere. The full JSON and print exports still include raw inputs. TCP, mixed and larger suites link to individual scoping. The standard RTU review covers a single model and configuration with up to ten points.
 
+### Check a published exchange
+
+[Replay ten readings from four manufacturer examples](https://fuyazhou.github.io/modbus-proof/?demo=manuals) or select **Replay 10 readings from manuals**. The [test vectors](docs/manuals.js) keep the original CRC bytes. The readings come from published documentation. We have no device capture for these examples. No device configuration is inferred.
+
+| Reference | What to check |
+| --- | --- |
+| [DFRobot SEN0601 §3](https://wiki.dfrobot.com/sen0601/docs/21001) | Three holding registers. Change signed temperature to unsigned to see why the same two bytes can indicate −10.1 or 6543.5 °C. |
+| [DFRobot SEN0662 PM example](https://wiki.dfrobot.com/sen0662/docs/25056) | Three big-endian floats in one input register block. Read exchange only. |
+| [Seeed S-Temp&VWC&EC-02 pp. 22–23](https://files.seeedstudio.com/products/101990667/res/Soil%20Moisture%26Temperature%26EC%20Sensor%20User%20Manual-S-Temp%26VWC%26EC-02.pdf#page=22) | Different offsets and scaling from SEN0601. |
+| [Eastron SDM320Y §4.3](https://www.eastroneurope.com/images/uploads/products/manuals/SDM320Y_User_Manual_2018_V1.1.pdf#page=43) | Pulse width setting at offset 12. |
+
+**Version 1.2 comparison rules.** The JSON suite schema stays at version 1. The engine decodes the selected integer or float32, then compares the shortest round-trip decimal spellings of the decoded number, scale, expected value and tolerance using integer arithmetic. It keeps the actual float32 conversion, including its representation error. Comparisons use those decimal inputs and do not introduce a hidden epsilon. An integer 3 scaled by 0.1 now meets 0.3 with zero tolerance. A small negative value fails the interval [0, 2] even if a rounded difference appears to equal 1. Results can differ from version 1.1. Keep the original report alongside any rerun.
+
+The JSON report includes exactValue or exactDelta strings when the numeric output would lose decimal precision. A warning on a passing result flags a subnormal float or all-zero bytes for manual review. CLI exit status still reflects the numeric and protocol verdict. For sign-off review each warning. Very precise numeric tokens that cannot round-trip through a JavaScript Number are rejected. Enter a representable decimal value or model the case separately.
+
 ### Reproduce a TCP mismatch
 
 [Open the TCP example](https://fuyazhou.github.io/modbus-proof/?demo=tcp) or select **TCP example**. The voltage reply belongs to transaction 41 and the request to 42. Matching value bytes are insufficient. The frequency case contains the correct response for the same block. Copy that complete reply into the voltage case and run again. On actual jobs, preserve the originals and find the correct request and response from the same connection. Never rewrite a transaction identifier to obtain a pass.
@@ -69,9 +84,9 @@ Use a UTF-8 JSON object up to 4 MiB with 1–1,000 cases. All keys shown above a
 | start, count | Zero-based PDU start and block size of 1–125 registers. The last address must fit in 16 bits. |
 | address | Absolute zero-based point address within the requested block. The entire field must fit. |
 | type, order | uint16 or int16 with AB or BA. uint32, int32 or IEEE float32 with ABCD, CDAB, BADC or DCBA. Letters describe wire order, with A most significant. |
-| scale, expected, tolerance | Finite numbers. Multiply the decoded value by nonzero scale. Compare the absolute difference from expected with nonnegative tolerance, inclusive. Calculations use JavaScript binary64. Allow for rounding when specifying tolerance. |
+| scale, expected, tolerance | Finite numbers. Multiply the decoded value by nonzero scale. Compare the absolute difference from expected with nonnegative tolerance, inclusive. See version 1.2 comparison rules. Allow for float32 representation error when specifying tolerance. |
 | invalid | Optional list of up to 256 reserved wire patterns in contiguous hex, for example `["FFFF","FFFE"]` for a 16-bit point. A match always fails. |
-| request, reply | Complete RTU frames in hex, including low-byte-first CRC, or complete TCP application messages with a seven-byte MBAP header and no CRC. Whitespace may separate whole bytes. Maximum 2,048 characters each. |
+| request, reply | Complete RTU frames in hex, including low-byte-first CRC, or complete TCP application messages with a seven-byte MBAP header and no CRC. Whitespace may separate whole bytes. Alternatively prefix every byte, as in `0x01 0x04`. Maximum 2,048 characters each. |
 
 Each case checks one point. Repeat a frame pair under separate IDs for multiple points. The engine checks both RTU CRCs or both TCP headers, unit and function, request start and quantity, reply byte count and frame lengths before decoding. Exceptions fail. Non-finite and underflowed readings fail. A matching value alone cannot prove that a map is correct. For example, zero may look identical under multiple word orders. Include distinct test patterns and independently review the source map, expected values and tolerances. A pass covers only these stored pairs. It gives no assurance of device compatibility, timing, electrical conditions or behavior under load.
 
@@ -86,7 +101,7 @@ node pack.mjs data/devices.json > suite.json && node cli.mjs suite.json
 node pack.mjs data/devices.json --transport all > mixed.json && node cli.mjs mixed.json
 ```
 
-Supply a trusted DEVICES JSON array. The generator uses `slug` as the case ID and combines `manufacturer`, `model` and `point.name` into a label. The default is RTU. Set `--transport tcp` or `--transport all` to include TCP examples. Profiles outside the selected transports, unknown transports and null points are skipped with counts on stderr. A point must supply `unit`, `fc`, `address`, `type`, `order`, `scale`, `raw` (wire data hex) and `value` (a nonzero illustrative engineering value). Optional `invalid` patterns are retained.
+Supply a trusted DEVICES JSON array in UTF-8 up to 16 MiB. Ambiguous duplicate keys, silently rounded numeric tokens and invalid UTF-8 are rejected. The generator uses `slug` as the case ID and combines `manufacturer`, `model` and `point.name` into a label. The default is RTU. Set `--transport tcp` or `--transport all` to include TCP examples. Profiles outside the selected transports, unknown transports and null points are skipped with counts on stderr. A point must supply `unit`, `fc`, `address`, `type`, `order`, `scale`, `raw` (wire data hex) and `value` (a nonzero illustrative engineering value). Optional `invalid` patterns are retained.
 
 The generator constructs minimal synthetic reads using illustrative unit 1 (unit 3 for [SMA Sunny WebBox](https://files.sma.de/downloads/WEBBOX-MODBUS-TB-en-19.pdf#page=13) v1.9 inverter examples), adds RTU CRCs or TCP headers with transaction ID 1 and replays the entire suite before emitting JSON. It uses absolute tolerance equal to the magnitude of the expected reading times 1e-6 for float32 or 1e-14 for integers. Review tolerances for your application. Generated reads check internal consistency only. They are neither captures nor evidence of a particular device's configured unit ID. An empty or inconsistent pack exits with code 2.
 

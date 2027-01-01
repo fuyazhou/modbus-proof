@@ -63,3 +63,10 @@ test("Sunny WebBox inverter sample avoids reserved gateway and plant unit IDs", 
   assert.equal(c.unitId,3);
   for (const key of ["request","reply"]) assert.equal(proof.bytes(c[key])[6],3);
 });
+test("generated tolerance preserves the inclusive decimal boundary",t=>{
+  const p={...point,type:"float32",order:"ABCD",raw:"3F800000",invalid:[],scale:100.0001,value:100};
+  const at=pack(t,[{...rtu,point:p}]);
+  assert.equal(at.status,0,at.stderr);
+  assert.equal(proof.parse(at.stdout).cases[0].tolerance,0.0001);
+  assert.equal(pack(t,[{...rtu,point:{...p,scale:100.00010001}}]).status,2);
+});

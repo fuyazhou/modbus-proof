@@ -12,7 +12,7 @@ try {
     console.log(report.suite.name);
     report.results.forEach((r,i)=>{
       const c = report.suite.cases[i];
-      console.log(r.pass?"PASS":"FAIL",r.id,c.name,r.value??"—",c.unit,"expected",c.expected,"±",c.tolerance,...r.errors);
+      console.log(r.pass?"PASS":"FAIL",r.id,c.name,r.exactValue??r.value??"—",c.unit,"expected",c.expected,"±",c.tolerance,...r.errors,...(r.warning?["REVIEW",r.warning]:[]));
     });
     console.log(report.passed,"passed,",report.failed,"failed");
   }
